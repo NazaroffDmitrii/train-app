@@ -29,7 +29,10 @@
     const toolbar=document.createElement('div');toolbar.className='detail-screen-header card-toolbar';
     const kicker=document.createElement('span');kicker.className='read-kicker';kicker.textContent=kind==='section'?'Раздел':'Упражнение';
     back.classList.add('card-back');action?.classList.add('card-action');title.classList.add('card-title');
-    title.replaceChildren(...nameWords(name));toolbar.append(back,kicker,...(action?[action]:[]),title);
+    const left=document.createElement('div'),right=document.createElement('div');
+    left.className='card-nav-left';right.className='card-nav-right';
+    left.append(back);if(action)right.append(action);
+    title.replaceChildren(...nameWords(name));toolbar.append(left,right,kicker,title);
     if(extra)toolbar.append(extra);
     header.replaceChildren(toolbar,hero);
   }
@@ -84,7 +87,7 @@
    if(options.previewExercise||!canEditExerciseLibrary(catalog))return;
    const label=removalLabel(ex,catalog),owner=Auth.userId(),userId=DATA.getCurrentUser();
    const button=document.createElement('button');button.type='button';button.className='btn-chip xd-remove';button.dataset.xdRemove='';button.setAttribute('aria-label',label);button.title=label;button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></svg>';
-   screen.querySelector('.xe-toolbar, .detail-screen-header').append(button);
+   screen.querySelector('.card-nav-right').append(button);
    button.onclick=()=>{if(owner===Auth.userId()&&userId===DATA.getCurrentUser())confirmRemoval(ex,returnScreen,{...options,catalog});};
  }
  function confirmRemoval(ex,returnScreen,options){
@@ -256,7 +259,7 @@
    hero.innerHTML='<div class="xd-hero-meta"></div>';
    if(catalog&&!options.previewExercise)hero.firstChild.innerHTML='<button type="button" class="xd-membership"></button>';
    const meta=hero.querySelector('.xd-hero-meta');
-   meta.insertAdjacentHTML('afterbegin',headerTags(resolved.sections.groups.value,resolved.sections.level.value,!options.previewExercise));
+   meta.insertAdjacentHTML('afterbegin','<span class="header-fields">'+headerTags(resolved.sections.groups.value,resolved.sections.level.value,!options.previewExercise)+'</span>');
    if(snapshot.executionValues.length)hero.insertAdjacentHTML('beforeend',executionBadges(snapshot));
    if(options.previewExercise){
      const note=document.createElement('p');note.className='ex-form-hint';
