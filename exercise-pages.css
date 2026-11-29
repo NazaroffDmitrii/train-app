@@ -33,7 +33,7 @@
 .xd-membership svg{width:13px;height:13px}
 .xd-hero h1{font-size:28px;line-height:1.16;letter-spacing:-.8px;font-weight:700;margin:0 0 12px;overflow-wrap:anywhere}
 .xd-tree{position:relative;padding-left:39px}
-.xd-tree::before{content:'';position:absolute;left:15px;top:17px;bottom:22px;width:1px;background:linear-gradient(var(--xd-border),color-mix(in srgb,var(--xd-accent) 45%,var(--xd-border)),var(--xd-border))}
+.xd-tree::before{content:'';position:absolute;left:15px;top:17px;bottom:0;width:1px;background:linear-gradient(var(--xd-border),color-mix(in srgb,var(--xd-accent) 45%,var(--xd-border)),var(--xd-border))}
 .xd-execution-group{position:relative;margin:0;padding:0;background:transparent}
 .xd-section-parameters{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:4px;max-width:43%;flex:none;font-weight:400;margin-left:auto}
 .xd-section-parameters[hidden]{display:none}
@@ -484,15 +484,11 @@
 .xe-form .xe-section,.xe-form .xe-disclosure,.xe-form .xe-heading {margin:0;}
 .xe-form .xe-section {display:contents;}
 .xe-form .xe-heading {font-size:15px;padding:4px 1px;}
-.xe .context-slot {position:sticky;z-index:12;top:0;align-self:start;pointer-events:none;}
+.xe .context-slot {position:relative;align-self:stretch;}
 .xe [data-context] {width:100%;display:flex;align-items:center;gap:9px;font:inherit;text-align:left;color:var(--movement-text,#eee9f6);background:var(--movement-chip,#262033);border:1px solid var(--xe-border);min-height:48px;padding:8px 12px;border-radius:14px;pointer-events:auto;}
 .xe [data-context] svg {width:16px;height:16px;color:var(--xe-accent);}
 .xe [data-context] b {flex:1;font-size:13px;font-weight:550;overflow-wrap:anywhere;}
 .xe [data-context] small {display:block;color:var(--xe-muted);font-size:10px;margin-bottom:2px;}
-.xe .context-slot.pinned [data-context]{min-height:32px;border-radius:0 0 12px 12px;padding-block:6px;box-shadow:0 4px 12px #0003;}
-.xe .context-slot.pinned small {display:none;}
-.xe .context-slot.pinned {height:48px;}
-.xe .context-slot.pinned b {font-size:12px;}
 .xe .xe-param-row {padding-block:12px;}
 .xe .xe-param-title,.xe .option-line {display:grid;align-items:center;gap:6px;grid-template-columns:minmax(0,1fr) 34px;}
 .xe .option-line {grid-template-columns:32px minmax(0,1fr) 34px;}
@@ -552,8 +548,6 @@
 .xe [data-context] {border-radius:12px;padding:7px 12px;min-height:44px;border:0;background:var(--movement-chip,#262033);}
 .xe [data-context] small {font-size:10px;line-height:13px;font-weight:400;}
 .xe [data-context] b {line-height:18px;}
-.xe .context-slot.pinned {height:44px;}
-.xe .context-slot.pinned [data-context] {background:var(--movement-top,#30263c);border-radius:0 0 12px 12px;}
 .xe [data-context]>svg:last-child,.xe .xe-disclosure>summary>svg:last-child,.xe .context-combination summary svg,.xe-dialog .context-combination summary svg {
   width:14px;height:14px;flex:none;color:var(--xe-muted);stroke-width:1.7;transition:transform .18s;
 }
@@ -590,7 +584,6 @@
 .xe .exercise-section .xd-content {margin:0;padding:12px;border:1px solid var(--xd-border);background:var(--xd-card);border-radius:16px;}
 .xe .exercise-section .xe-summary-count {font-size:11px;}
 .xe .context-slot {margin:0 0 12px;}
-.xe .context-slot.pinned {height:auto;}
 .xe .context-slot:has(.inline-panel){position:relative;}
 .xe [data-context]{min-height:38px;}
 .xe .inline-panel {position:relative;pointer-events:auto;min-width:0;padding:12px 0 0;margin:10px 0 0;border-top:1px solid var(--xe-border);font-size:13px;}
@@ -615,7 +608,6 @@
 .xe :is(.more-moves,.context-combination)[open]>summary svg {transform:rotate(180deg);}
 .xe .group-placement>label {display:flex;align-items:center;gap:8px;min-height:36px;margin-top:4px;font-size:12px;color:var(--xe-muted);}
 .xe .group-placement input[type=checkbox] {appearance:auto;width:16px;height:16px;flex:none;accent-color:var(--xe-accent);}
-.xe [data-move-search]{margin:4px 0 8px;}
 .xe .muscle-filters {display:flex;gap:4px;overflow:auto;padding:7px 0;scrollbar-width:thin;}
 .xe .muscle-filters button {flex:none;font:inherit;font-size:11px;min-height:30px;padding:4px 8px;border-radius:8px;}
 .xe .muscle-filters [aria-pressed=true] {background:var(--xe-border);}
@@ -630,13 +622,6 @@
 .xe .xd-remove {margin-top:12px;}
 @media(prefers-reduced-motion:reduce){.xe :is(.more-moves,.context-combination)>summary svg{transition:none;}}
 
-.xe .options-list .option-line {container:parameter-cell / inline-size;}
-@container parameter-cell (max-width:118px){
-  .xe .option-line input.xe-input {grid-column:1/-1;grid-row:1;padding:7px 3px 0;height:25px;min-height:0;}
-  .xe .xe-param-row .option-line .star-control,.xe .xe-param-row .option-line .remove-control {grid-row:2;height:25px;width:28px;}
-  .xe .option-line .star-control {grid-column:1;justify-self:start;}
-  .xe .option-line .remove-control {grid-column:3;justify-self:end;}
-}
 .xe .context-combination fieldset {padding:3px 0 7px;}
 .xe .context-combination [data-combo-apply] {width:100%;}
 .xe .xe-body:has(.context-slot .inline-panel) {scroll-padding-top:10px;}
@@ -656,3 +641,89 @@
 .exercise-section>h2.xd-section-heading {margin:0;cursor:default;}
 .card-header .card-title {max-height:min(29dvh,11rem);overflow-y:auto;}
 .card-header .source-note {margin:8px 0 0;color:var(--xd-muted);font-size:12px;line-height:1.45;}
+
+/* The library's 42px disc and its larger touch area are shared across headers. */
+:root {--nav-disc:42px;--nav-symbol:19px;}
+:is(.screen,.xe,#settings-modal-backdrop) button.nav-disc:not([hidden]),
+.xe .card-toolbar :is(.card-back,.card-action) {
+  position:relative;width:var(--nav-disc)!important;height:var(--nav-disc)!important;
+  min-width:var(--nav-disc)!important;min-height:var(--nav-disc)!important;
+  flex:none;padding:0!important;margin-block:0;border-radius:50%;box-sizing:border-box;
+  display:inline-grid;place-items:center;
+}
+button.nav-disc::after,.xe .card-toolbar :is(.card-back,.card-action)::after {content:"";position:absolute;inset:-3px;border-radius:50%;}
+:is(.screen,.xe,#settings-modal-backdrop) button.nav-disc svg,.xe .card-toolbar :is(.card-back,.card-action) svg {width:var(--nav-symbol)!important;height:var(--nav-symbol)!important;stroke-width:1.7;}
+.with-section-menu :is(#exercises-back-btn,#exercise-reference-back)::before {inset:0;}
+:is(#screen-exercise-detail.xd-view,.xe) .card-header .card-toolbar {
+  grid-template-columns:var(--nav-disc) minmax(0,1fr) var(--nav-disc);row-gap:2px;
+  padding-top:calc(var(--safe-top,0px) + 4px);padding-bottom:9px;
+}
+.card-header .read-kicker {align-self:end;font:450 11px/14px ui-rounded,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}
+.card-header .card-toolbar .card-title,#screen-exercise-detail #exd-title.card-title {
+  font:590 clamp(16px,5vw,20px)/1.13 ui-rounded,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  letter-spacing:-.035em;
+}
+.xd-hero .xd-hero-meta>.xd-membership {order:-1;margin:0;}
+.xd-hero .xd-hero-meta>.xd-source {order:1;}
+.xd-tree .exercise-section:last-child {margin-bottom:0;}
+.xe .xe-body {scroll-padding-top:8px;}
+:is(.screen,.xe),:is(.screen,.xe) * {scrollbar-width:none;}
+:is(.screen,.xe)::-webkit-scrollbar,:is(.screen,.xe) ::-webkit-scrollbar {display:none;}
+
+.xe .context-choices [data-base] {justify-self:stretch;}
+.xe :is(.option-grid,.class-options,.xe-bundle-options,.execution-options)>button,
+#exd-body .execution-options>button {
+  flex:1 1 auto;flex-basis:max-content;max-width:100%;min-height:37px;line-height:1.35;
+  box-sizing:border-box;overflow-wrap:break-word;word-break:normal;
+}
+.xe .class-options>button {padding-inline:12px;}
+.xe .motion-options[data-extra-movements] {margin-top:7px;}
+.xe .motion-options[hidden] {display:none;}
+.xe .xe-form .cell-plus {display:inline-grid;place-items:center;flex:0 0 37px;min-width:37px;height:37px;padding:0;border:1px dashed var(--xe-border);border-radius:10px;color:var(--xe-accent);background:transparent;}
+.xe .xe-form .cell-plus:only-child {flex-grow:1;}
+.xe .cell-plus svg,.xe .xe-role-heading>svg {width:15px;height:15px;}
+.xe .xe-role-field {margin:0;padding:0;border:0;background:none;}
+.xe .xe-role-field+.xe-role-field {margin-top:8px;}
+.xe .xe-role-heading {cursor:pointer;list-style:none;min-height:37px;margin:0;gap:8px;font-size:12px;}
+.xe .xe-role-heading::-webkit-details-marker {display:none;}
+.xe .xe-role-heading small {flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--xe-muted);}
+.xe .xe-role-field[open]>.xe-role-heading small {visibility:hidden;}
+.xe .xe-role-field:not([open])>.xe-role-heading svg {transform:rotate(-90deg);}
+.xe .xe-role-selected {display:flex;flex-direction:row;align-items:stretch;flex-wrap:wrap;gap:5px;}
+.xe .xe-role-muscle {align-items:center;flex:1 1 max-content;min-width:0;max-width:100%;min-height:37px;padding:2px 6px 2px 10px;}
+.xe .xe-role-muscle>div:first-child {display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 6px;}
+.xe .xe-role-muscle>div>button,#exd-body .xd-section .exd-chip small {margin:0;border:0;border-radius:5px;padding:2px 5px;line-height:1.2;font-size:10px;background:color-mix(in srgb,currentColor 8%,transparent);}
+#exd-body .xd-section .exd-chip {flex-wrap:wrap;justify-content:flex-start;gap:2px 6px;min-height:37px;}
+.xe .muscle-choices {max-height:none;}
+.xe .muscle-filters {flex-wrap:wrap;}
+.xe .exercise-section:is([data-kind=muscles],[data-kind=technique],[data-kind=features],[data-kind=mistakes],[data-kind=restrictions],[data-extra])>.xd-content {
+  border:0;padding:0;background:none;box-shadow:none;
+}
+.xe .xe-entry {padding:0;background:none;border:0;margin:0 0 12px;}
+.xe .xe-field {margin:0 0 6px;}
+.xe :is(.xe-field,.xe-entry) textarea.xe-input {
+  display:block;box-sizing:border-box;width:100%;field-sizing:content;
+  height:auto;min-height:37px;max-height:none;resize:none;overflow:hidden;
+  padding:8px 10px;font-size:13px;line-height:19px;
+}
+.xe .xe-param-title {gap:0;min-height:37px;grid-template-columns:minmax(0,1fr) 32px;border:1px solid var(--xe-border);border-radius:10px;background:var(--movement-page,var(--xd-page));}
+.xe .xe-param-title input.xe-input {border:0;box-shadow:none;background:transparent;min-width:0;}
+.xe .xe-param-title:focus-within {border-color:var(--xe-accent);}
+.xe .options-list .option-line {min-height:37px;flex:1 1 calc(56px + var(--value-width));grid-template-columns:24px minmax(0,1fr) 24px;}
+
+#exd-body .xd-section .exd-muscle-role>summary {
+  display:flex;align-items:center;justify-content:space-between;min-height:37px;
+  cursor:pointer;list-style:none;margin:0;
+}
+#exd-body .exd-muscle-role>summary::-webkit-details-marker {display:none;}
+#exd-body .exd-muscle-role>summary svg {width:14px;height:14px;}
+#exd-body .exd-muscle-role:not([open])>summary svg {transform:rotate(-90deg);}
+#exd-body .xd-section .exd-chips {display:flex;flex-direction:row;flex-wrap:wrap;}
+#exd-body .xd-section .exd-chip {width:auto;flex:1 1 max-content;max-width:100%;}
+#exd-body .xd-section .xd-movement-link {min-height:37px;padding-block:8px;}
+/* Swiping or focusing an inner carousel must not shift the whole card. */
+.app:has(#screen-exercise-detail.active) {overflow:clip;}
+.with-section-menu :is(#exercises-back-btn,#exercise-reference-back).nav-disc {
+  width:var(--hit-size)!important;min-width:var(--hit-size)!important;height:var(--hit-size)!important;
+}
+.with-section-menu :is(#exercises-back-btn,#exercise-reference-back).nav-disc::before {inset:var(--hit-inset);}
