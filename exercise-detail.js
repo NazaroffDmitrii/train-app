@@ -34,6 +34,12 @@
     left.append(back);if(action)right.append(action);
     title.replaceChildren(...nameWords(name));toolbar.append(left,right,kicker,title);
     if(extra)toolbar.append(extra);
+    const meta=hero.querySelector('.xd-hero-meta'),classification=document.createElement('div');
+    classification.className='card-classification';
+    classification.append(meta.querySelector('.header-fields'));
+    const bookmark=meta.querySelector('.xd-membership');
+    if(bookmark)classification.append(bookmark);
+    meta.prepend(classification);
     header.replaceChildren(toolbar,hero);
   }
   function libraryTabs(catalog){
