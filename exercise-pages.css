@@ -278,6 +278,19 @@
 
 .xd-session small{display:block;margin-top:3px;color:var(--text-secondary);font-weight:400}.xd-session+.btn-chip{margin-top:8px}
 
+.exercise-status-bar {display:none;}
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  @supports (-webkit-touch-callout: none) and (-webkit-background-clip: text) {
+    body:has(:is(#screen-exercises,#screen-exercise-reference,#screen-exercise-detail).active, > .xe) > .exercise-status-bar {
+      /* WebKit samples a fixed background taller than 10px for the status bar.
+         Clipping it to empty text keeps the header underneath fully visible. */
+      display:block;position:fixed;inset:0 0 auto;height:12px;z-index:60;
+      pointer-events:none;background-color:var(--bg-base);
+      -webkit-background-clip:text;background-clip:text;
+    }
+  }
+}
+
 /* Visible controls share the 2.84 library's rail and 48px menu slot. */
 :is(#screen-exercises,#screen-exercise-reference,#screen-exercise-detail,.xe) {
   --exercise-rail:max(12px,calc((100% - 640px)/2));
