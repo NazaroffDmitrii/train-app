@@ -278,6 +278,22 @@
 
 .xd-session small{display:block;margin-top:3px;color:var(--text-secondary);font-weight:400}.xd-session+.btn-chip{margin-top:8px}
 
+/* Visible controls share the 2.84 library's rail and 48px menu slot. */
+:is(#screen-exercises,#screen-exercise-reference,#screen-exercise-detail,.xe) {
+  --exercise-rail:max(12px,calc((100% - 640px)/2));
+  --exercise-safe-top:var(--safe-top,0px);
+  --exercise-slot-inset:calc((48px - var(--nav-disc))/2);
+  --exercise-button-top:calc(var(--exercise-safe-top) + 4px + var(--exercise-slot-inset));
+}
+/* In the installed iPhone app the system's translucent edge can extend below
+   the reported notch inset. Keep foreground content below that edge. */
+@supports (-webkit-touch-callout:none) {
+  @media (display-mode:standalone) and (orientation:portrait) {
+    :is(#screen-exercises,#screen-exercise-reference,#screen-exercise-detail,.xe) {
+      --exercise-safe-top:calc(var(--safe-top) + min(32px,var(--safe-top)));
+    }
+  }
+}
 /* Section navigation shared by the exercise library and the three reference lists. */
 .ex-nav-anchor {
   --menu-width:148px; --menu-border:1px;
@@ -285,9 +301,9 @@
 }
 :is(#screen-exercises,#screen-exercise-reference).with-section-menu .exercises-header {
   --hit-size:48px; --disc-size:var(--nav-disc); --hit-inset:calc((var(--hit-size) - var(--disc-size)) / 2);
-  --nav-gutter:calc(max(12px,(100% - 640px)/2) - var(--hit-inset));
+  --nav-gutter:calc(var(--exercise-rail) - var(--hit-inset));
   position:relative; z-index:5; overflow:visible;
-  padding:calc(var(--safe-top) + 4px) var(--nav-gutter) 4px;
+  padding:calc(var(--exercise-safe-top) + 4px) var(--nav-gutter) 4px;
 }
 :is(#screen-exercises,#screen-exercise-reference).with-section-menu .exercises-header-top {align-items:center;gap:8px;min-height:48px;}
 #screen-exercises .exercise-list-heading {flex:1;min-width:0;}
@@ -308,10 +324,6 @@
 .with-section-menu :is(#exercises-back-btn,#exercise-reference-back)::before {
   content:"";position:absolute;inset:var(--hit-inset);z-index:-1;border-radius:50%;
   background:var(--movement-circle);border:1px solid var(--movement-card-border);
-}
-#screen-exercises.with-section-menu .exercises-header {
-  padding-top:calc(var(--safe-top) + 16px - var(--hit-inset));
-  padding-bottom:calc(14px - var(--hit-inset));
 }
 #screen-exercises.with-section-menu .exercise-library-caption {
   display:block;margin:0 0 2px;font-size:11px;line-height:14px;font-weight:450;color:var(--movement-muted);
@@ -740,7 +752,7 @@ button.nav-disc::after,.xe .card-toolbar :is(.card-back,.card-action)::after {co
 /* The title lines share the space between the controls, then the whole column. */
 :is(#screen-exercise-detail.xd-view,.xe) .card-header .card-toolbar {
   display:flow-root;box-sizing:border-box;
-  padding:calc(var(--safe-top,0px) + 16px) max(calc(3.1 * var(--header-unit)),calc((100% - 640px)/2)) 0;
+  padding:var(--exercise-button-top) var(--exercise-rail) 0;
   min-height:0;
 }
 .card-nav-left,.card-nav-right {width:calc(var(--nav-disc) + 9px);height:var(--nav-disc);}
@@ -775,13 +787,11 @@ button.nav-disc::after,.xe .card-toolbar :is(.card-back,.card-action)::after {co
 .card-header .xd-source button {min-height:0;padding:0;font-size:calc(2.55 * var(--header-unit));}
 .card-header .read-kicker {font-size:calc(2.75 * var(--header-unit));line-height:1.3;font-weight:500;}
 .card-header .card-toolbar .card-title,#screen-exercise-detail #exd-title.card-title {font-size:calc(5 * var(--header-unit));font-weight:700;}
-:is(#screen-exercises,#screen-exercise-reference),
-:is(#screen-exercises,#screen-exercise-reference):has(> .exercise-library-tabs:not([hidden])),
-:is(#screen-exercises,#screen-exercise-reference):has(> .exercise-library-tabs:not([hidden])) .exercise-library-body {
-  background:var(--movement-page);
+/* Drill-down reference pages use the same visible button coordinates as the menu. */
+#screen-exercise-reference:not(.with-section-menu) .exercises-header {
+  padding-top:var(--exercise-button-top);padding-inline:var(--exercise-rail);
 }
-:is(#screen-exercises,#screen-exercise-reference) .exercises-header,
-#screen-exercise-reference.reference-movement .exercises-header {background:var(--movement-top);}
+#screen-exercise-reference.reference-movement .exercises-header-top {max-width:none;}
 #screen-exercise-detail.xd-view {background:var(--xd-page);}
 :is(#screen-exercise-detail,.xe) .card-header {background:var(--xd-top);}
 #exd-body [data-section-kind=movement]>.xd-content {border:0;padding:0;background:transparent;}
