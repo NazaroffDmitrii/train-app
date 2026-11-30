@@ -5,12 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="theme-color" content="#0a0a12">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="train.">
-<!-- Манифест НЕ подключаем: на iOS 16.4+ display:standalone из манифеста
-     перекрывает apple black-translucent и ломает полноэкранную отрисовку
-     (снизу появляется чёрная полоса). Ранняя версия работала идеально именно
-     без манифеста — оставляем только apple-мета. -->
+<!-- Для запуска с домашнего экрана iOS используем Apple-метатеги.
+     Непрозрачная системная строка отводит часам отдельное место над приложением. -->
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>train.</title>
@@ -87,12 +85,7 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
 input::placeholder, textarea::placeholder { color: var(--text-tertiary); }
 
 .app {
-  /* relative + cover + black-translucent + БЕЗ манифеста. ВАЖНО про высоту:
-     на iOS-standalone (cover) 100dvh короче физического экрана (= innerHeight),
-     а 100vh = реальная screen.height. Поэтому именно 100vh, иначе снизу
-     остаётся полоса фона ~= (screen.height - innerHeight). Проверено зондом на
-     устройстве: 100dvh=812, 100vh=screen.height=874. Отступы под статус-бар и
-     home-indicator даёт env(safe-area-inset-*). max-width/margin — центровка на ПК. */
+  /* Страницы учитывают оставшиеся безопасные отступы через env(safe-area-inset-*). */
   position: relative;
   width: 100%;
   max-width: 480px;

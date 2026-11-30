@@ -281,18 +281,8 @@
 /* Visible controls share the 2.84 library's rail and 48px menu slot. */
 :is(#screen-exercises,#screen-exercise-reference,#screen-exercise-detail,.xe) {
   --exercise-rail:max(12px,calc((100% - 640px)/2));
-  --exercise-safe-top:var(--safe-top,0px);
   --exercise-slot-inset:calc((48px - var(--nav-disc))/2);
-  --exercise-button-top:calc(var(--exercise-safe-top) + 4px + var(--exercise-slot-inset));
-}
-/* In the installed iPhone app the system's translucent edge can extend below
-   the reported notch inset. Keep foreground content below that edge. */
-@supports (-webkit-touch-callout:none) {
-  @media (display-mode:standalone) and (orientation:portrait) {
-    :is(#screen-exercises,#screen-exercise-reference,#screen-exercise-detail,.xe) {
-      --exercise-safe-top:calc(var(--safe-top) + min(32px,var(--safe-top)));
-    }
-  }
+  --exercise-button-top:calc(var(--safe-top,0px) + 4px + var(--exercise-slot-inset));
 }
 /* Section navigation shared by the exercise library and the three reference lists. */
 .ex-nav-anchor {
@@ -303,7 +293,7 @@
   --hit-size:48px; --disc-size:var(--nav-disc); --hit-inset:calc((var(--hit-size) - var(--disc-size)) / 2);
   --nav-gutter:calc(var(--exercise-rail) - var(--hit-inset));
   position:relative; z-index:5; overflow:visible;
-  padding:calc(var(--exercise-safe-top) + 4px) var(--nav-gutter) 4px;
+  padding:calc(var(--safe-top,0px) + 4px) var(--nav-gutter) 4px;
 }
 :is(#screen-exercises,#screen-exercise-reference).with-section-menu .exercises-header-top {align-items:center;gap:8px;min-height:48px;}
 #screen-exercises .exercise-list-heading {flex:1;min-width:0;}
