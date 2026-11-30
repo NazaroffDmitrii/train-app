@@ -2,15 +2,16 @@
 
 (() => {
  if(new URLSearchParams(location.search).has("__exercise_design"))return;
-  const paths={history:'M3 12a9 9 0 1 0 3-6L3 9m0-5v5h5m4-2v5l3 2',level:'M4 18h3v-4H4z M10 18h3v-8h-3z M16 18h3V6h-3z',back:'M19 12H5m7-7-7 7 7 7',down:'m6 9 6 6 6-6',plus:'M12 5v14M5 12h14',eye:'M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',groups:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',parameters:'M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6',muscles:'M3 12h4l3-8 4 16 3-8h4',movement:'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',technique:'M9 5h11M9 12h11M9 19h11M3 5h1M3 12h1M3 19h1',mistakes:'m12 3 10 18H2L12 3ZM12 9v5M12 17v1',lock:'M5 10h14v11H5ZM8 10V6a4 4 0 0 1 8 0v4',features:'M9 18h6M9 21h6M8 14a6 6 0 1 1 8 0l-1 3H9l-1-3Z',restrictions:'m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3ZM12 8v5M12 16v1',check:'m5 12 4 4L19 6',link:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2'};
+  const paths={history:'M3 12a9 9 0 1 0 3-6L3 9m0-5v5h5m4-2v5l3 2',additional:'M10 13a5 5 0 0 1 7 0m-3-3 3-3',level:'M4 18h3v-4H4z M10 18h3v-8h-3z M16 18h3V6h-3z',back:'M19 12H5m7-7-7 7 7 7',down:'m6 9 6 6 6-6',plus:'M12 5v14M5 12h14',eye:'M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',groups:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',parameters:'M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6',muscles:'M3 12h4l3-8 4 16 3-8h4',movement:'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',technique:'M9 5h11M9 12h11M9 19h11M3 5h1M3 12h1M3 19h1',mistakes:'m12 3 10 18H2L12 3ZM12 9v5M12 17v1',lock:'M5 10h14v11H5ZM8 10V6a4 4 0 0 1 8 0v4',features:'M9 18h6M9 21h6M8 14a6 6 0 1 1 8 0l-1 3H9l-1-3Z',restrictions:'m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3ZM12 8v5M12 16v1',check:'m5 12 4 4L19 6',link:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2'};
   const cardIcon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.features}"/></svg>`;
   const sectionNames={parameters:'Параметры выполнения',groups:'Группа',level:'Тип упражнения',movement:'Движения',muscles:'Рабочие мышцы',technique:'Техника выполнения',restrictions:'Ограничения',features:'Особенности',mistakes:'Типичные ошибки',additional:'Дополнительно'};
-  const descriptionOrder=['technique','mistakes','restrictions','features','additional'];
+  const descriptionOrder=['technique','restrictions','features','mistakes','additional'];
   function sectionShell(kind,{content='',editing=false,open=true,count='',fallback='',attr=''}={}){
     const title=sectionNames[kind]||fallback;
-    return `<details class="xd-section exercise-section" data-section-kind="${kind}" ${editing?'data-kind="'+kind+'"':''} ${open?'open':''} ${attr}>
-      <summary class="xd-section-heading"><span class="xd-node" aria-hidden="true">${cardIcon(kind)}</span><span class="xd-heading-title">${escHtml(title)}</span>${editing?`<span class="xe-summary-count" data-count="${kind}">${escHtml(count)}</span>`:'<span class="xd-section-parameters" hidden></span>'}${cardIcon('down')}</summary>
-      <div class="xd-content${editing?' xe-disclosure-body':''}">${content}</div></details>`;
+    const tag=kind==='restrictions'&&!editing?'section':'details',heading=tag==='details'?'summary':'h2';
+    return `<${tag} class="xd-section exercise-section" data-section-kind="${kind}" ${editing?'data-kind="'+kind+'"':''} ${tag==='details'&&open?'open':''} ${attr}>
+      <${heading} class="xd-section-heading"><span class="xd-node" aria-hidden="true">${cardIcon(kind)}</span><span class="xd-heading-title">${escHtml(title)}</span>${editing?`<span class="xe-summary-count" data-count="${kind}">${escHtml(count)}</span>`:'<span class="xd-section-parameters" hidden></span>'}${tag==='details'?cardIcon('down'):''}</${heading}>
+      <div class="xd-content${editing?' xe-disclosure-body':''}">${content}</div></${tag}>`;
   }
   function headerTags(groups,level,linkGroups=false){
     return groups.map(name=>{
@@ -28,18 +29,9 @@
     header.className='xd-fixed-header card-header';
     const toolbar=document.createElement('div');toolbar.className='detail-screen-header card-toolbar';
     const kicker=document.createElement('span');kicker.className='read-kicker';kicker.textContent=kind==='section'?'Раздел':'Упражнение';
-    back.classList.add('card-back');action?.classList.add('card-action');title.classList.add('card-title');
-    const left=document.createElement('div'),right=document.createElement('div');
-    left.className='card-nav-left';right.className='card-nav-right';
-    left.append(back);if(action)right.append(action);
-    title.replaceChildren(...nameWords(name));toolbar.append(left,right,kicker,title);
+    back.classList.add('card-back');action.classList.add('card-action');title.classList.add('card-title');
+    title.replaceChildren(...nameWords(name));toolbar.append(back,kicker,action,title);
     if(extra)toolbar.append(extra);
-    const meta=hero.querySelector('.xd-hero-meta'),classification=document.createElement('div');
-    classification.className='card-classification';
-    classification.append(meta.querySelector('.header-fields'));
-    const bookmark=meta.querySelector('.xd-membership');
-    if(bookmark)classification.append(bookmark);
-    meta.prepend(classification);
     header.replaceChildren(toolbar,hero);
   }
   function libraryTabs(catalog){
@@ -93,7 +85,7 @@
    if(options.previewExercise||!canEditExerciseLibrary(catalog))return;
    const label=removalLabel(ex,catalog),owner=Auth.userId(),userId=DATA.getCurrentUser();
    const button=document.createElement('button');button.type='button';button.className='btn-chip xd-remove';button.dataset.xdRemove='';button.setAttribute('aria-label',label);button.title=label;button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></svg>';
-   screen.querySelector('.card-nav-right').append(button);
+   screen.querySelector('.xe-toolbar, .detail-screen-header').append(button);
    button.onclick=()=>{if(owner===Auth.userId()&&userId===DATA.getCurrentUser())confirmRemoval(ex,returnScreen,{...options,catalog});};
  }
  function confirmRemoval(ex,returnScreen,options){
@@ -192,13 +184,7 @@
      card.querySelectorAll('.exd-muscle-role-name').forEach(label=>{if(label.textContent.trim()==='Целевые')label.textContent='Основные';else if(label.textContent.trim()==='Синергисты')label.textContent='Вспомогательные';});
      card.querySelectorAll('.exd-chip').forEach(button=>{
        const text=button.textContent,parts=text.split(' · ');
-       button.innerHTML=`<span>${escHtml(parts[0])}</span>${parts.length>1?`<small>${escHtml(parts.slice(1).join(' · '))}</small>`:''}`;
-     });
-     card.querySelectorAll('.exd-muscle-role').forEach(row=>{
-       const role=document.createElement('details'),heading=document.createElement('summary');
-       role.className='exd-muscle-role';role.open=true;
-       heading.className='exd-muscle-role-name';heading.textContent=row.querySelector('.exd-muscle-role-name').textContent;
-       heading.insertAdjacentHTML('beforeend',cardIcon('down'));role.append(heading,row.querySelector('.exd-chips'));row.replaceWith(role);
+       button.innerHTML=`<span>${escHtml(parts[0])}${parts.length>1?`<small>${escHtml(parts.slice(1).join(' · '))}</small>`:''}</span>${chevron}`;
      });
      const section=wrap(title,[...card.childNodes],icon,index++);
      if(icon==='muscles')execution.append(section);
@@ -265,7 +251,7 @@
    hero.innerHTML='<div class="xd-hero-meta"></div>';
    if(catalog&&!options.previewExercise)hero.firstChild.innerHTML='<button type="button" class="xd-membership"></button>';
    const meta=hero.querySelector('.xd-hero-meta');
-   meta.insertAdjacentHTML('afterbegin','<span class="header-fields">'+headerTags(resolved.sections.groups.value,resolved.sections.level.value,!options.previewExercise)+'</span>');
+   meta.insertAdjacentHTML('afterbegin',headerTags(resolved.sections.groups.value,resolved.sections.level.value,!options.previewExercise));
    if(snapshot.executionValues.length)hero.insertAdjacentHTML('beforeend',executionBadges(snapshot));
    if(options.previewExercise){
      const note=document.createElement('p');note.className='ex-form-hint';
