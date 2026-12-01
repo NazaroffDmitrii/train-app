@@ -4,7 +4,7 @@
 #screen-workout{--aw-bg:#0d0c18;--aw-panel:#171421;--aw-raised:#211c2e;--aw-line:#363044;--aw-link:#b9aeff;--aw-muted:#aaa6bc;--aw-ghost:#796f8c;--aw-soft:#302841;--aw-header:#302841;background:linear-gradient(180deg,var(--aw-header),var(--aw-bg) 300px)}
 #screen-workout [hidden]{display:none!important}
 #screen-workout button svg{width:19px;height:19px;flex:none}
-#screen-workout .workout-header{padding:calc(var(--safe-top) + 20px) 18px 12px;background:radial-gradient(ellipse at 100% 0,color-mix(in srgb,var(--aw-link) 10%,transparent),transparent 75%),var(--aw-header);border-radius:0 0 22px 22px;border-color:color-mix(in srgb,var(--aw-link) 15%,var(--aw-line));z-index:12}
+#screen-workout .workout-header{padding:calc(var(--page-header-inset) + 20px) 18px 12px;background:radial-gradient(ellipse at 100% 0,color-mix(in srgb,var(--aw-link) 10%,transparent),transparent 75%),var(--aw-header);border-radius:0 0 22px 22px;border-color:color-mix(in srgb,var(--aw-link) 15%,var(--aw-line));z-index:12}
 #screen-workout .workout-header-top{align-items:center}
 #screen-workout .workout-name-input{font-size:21px;letter-spacing:-.6px;font-weight:500}
 #screen-workout .timer-chip{min-width:58px;justify-content:center;padding:8px 10px;border:0;border-radius:10px;background:color-mix(in srgb,var(--aw-panel) 50%,transparent);font-weight:400;font-size:13px;color:var(--aw-link)}
