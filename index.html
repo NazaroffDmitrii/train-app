@@ -50,6 +50,7 @@
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --page-header-top: calc(var(--safe-top) + 16px);
 }
 
 * { box-sizing: border-box; }
@@ -1001,7 +1002,7 @@ dialog.history-backups::backdrop { background: #0009; backdrop-filter: blur(6px)
 .workout-header {
   position: relative; z-index: 2;
   flex: none;
-  padding: calc(var(--safe-top) + 16px) 20px 14px;
+  padding: var(--page-header-top) 20px 14px;
   background: var(--panel);
   border-bottom: 1px solid var(--border-subtle);
   display: flex; flex-direction: column; gap: 12px;
@@ -1604,7 +1605,7 @@ dialog.history-backups::backdrop { background: #0009; backdrop-filter: blur(6px)
 
 .run-header {
   flex: none;
-  padding: calc(var(--safe-top) + 16px) 20px 14px;
+  padding: var(--page-header-top) 20px 14px;
   background: var(--panel); border-bottom: 1px solid var(--border-subtle);
   display: flex; align-items: center; gap: 8px;
 }
@@ -1716,7 +1717,7 @@ dialog.history-backups::backdrop { background: #0009; backdrop-filter: blur(6px)
 
 .detail-screen-header {
   flex: none;
-  padding: calc(var(--safe-top) + 16px) 20px 14px;
+  padding: var(--page-header-top) 20px 14px;
   background: var(--panel); border-bottom: 1px solid var(--border-subtle);
   display: flex; align-items: center; gap: 14px;
 }
@@ -1943,7 +1944,7 @@ button[id$="back-btn"] svg { width: 17px; height: 17px; }
 
 .exercises-header {
   flex: none;
-  padding: calc(var(--safe-top) + 16px) 20px 14px;
+  padding: var(--page-header-top) 20px 14px;
   background: var(--panel); border-bottom: 1px solid var(--border-subtle);
   display: flex; flex-direction: column; gap: 12px;
 }
@@ -3561,7 +3562,7 @@ button.btn-chip[id$="back-btn"] svg,#settings-back svg { width:19px; height:19px
 @media (min-width:681px) { #constructor-scroll,.sg-header,.sg-footer { padding-inline:max(16px,calc((100% - 640px)/2)); } }
 @media (prefers-reduced-motion:reduce) { .sg-sheet { transition:none; } }
 /* Exercise library: one continuous surface per tab and category. */
-#screen-exercises .exercises-header { background:linear-gradient(180deg,color-mix(in srgb,var(--library-shell) 30%,#101017),var(--library-shell)); border:0; padding:calc(var(--safe-top) + 16px) 20px 14px; }
+#screen-exercises .exercises-header { background:linear-gradient(180deg,color-mix(in srgb,var(--library-shell) 30%,#101017),var(--library-shell)); border:0; padding:var(--page-header-top) 20px 14px; }
 #screen-exercises .exercises-header-title { font-size:22px; font-weight:700; letter-spacing:-.02em; }
 #screen-exercises #exercises-back-btn { width:38px; height:38px; min-width:38px; padding:0; border-radius:50%; background:transparent; border:1px solid #ffffff1a; color:#a99cf5; display:flex; align-items:center; justify-content:center; }
 #screen-exercises #exercises-back-btn svg { width:18px; height:18px; }
@@ -3623,7 +3624,7 @@ button.btn-chip[id$="back-btn"] svg,#settings-back svg { width:19px; height:19px
 .exercise-movement-tabs.drag-scrolling, #ex-cat-tabs.drag-scrolling { cursor:grabbing; }
 /* Detail: movement banner, metadata tiles, and separate reading cards. */
 #screen-exercise-detail { background:linear-gradient(180deg,color-mix(in srgb,var(--cat-color,#a99cf5) 20%,#11111b),#0d0c18 60%); }
-#screen-exercise-detail .detail-screen-header { padding:calc(var(--safe-top) + 16px) 12px 14px; background:transparent; border:0; gap:12px; align-items:center; }
+#screen-exercise-detail .detail-screen-header { padding:var(--page-header-top) 12px 14px; background:transparent; border:0; gap:12px; align-items:center; }
 #screen-exercise-detail .detail-screen-title { font-size:20px; line-height:1.25; font-weight:600; }
 #screen-exercise-detail .detail-screen-meta { margin-top:5px; }
 .exd-source { display:inline-block; color:#c9c9de; background:#0003; border:1px solid #ffffff20; padding:3px 9px; border-radius:8px; font-size:11px; }
@@ -3836,7 +3837,7 @@ button.btn-chip[id$="back-btn"] svg,#settings-back svg { width:19px; height:19px
 #screen-exercise-reference .exd-source { color:var(--movement-group-text); background:var(--movement-group); border-color:var(--movement-card-border); }
 :is(#screen-exercises,#screen-exercise-reference) button:focus-visible { outline-color:var(--movement-accent); }
 #screen-exercise-reference.reference-movement { --movement-rail:33px; --movement-inset:62px; overflow:hidden; }
-#screen-exercise-reference.reference-movement .exercises-header { padding:calc(var(--safe-top) + 16px) 14px 0; overflow:visible; background:transparent; }
+#screen-exercise-reference.reference-movement .exercises-header { padding:var(--page-header-top) 14px 0; overflow:visible; background:transparent; }
 #screen-exercise-reference.reference-movement .exercises-header-top { position:relative; display:grid; grid-template-columns:var(--nav-disc) minmax(0,1fr) var(--nav-disc); gap:10px; align-items:start; width:100%; max-width:612px; margin-inline:auto; }
 #screen-exercise-reference.reference-movement .reference-header-heading { position:relative; padding-bottom:36px; z-index:1; }
 #screen-exercise-reference.reference-movement .exercises-header-title { margin:0; font-size:23px; line-height:1.34; font-weight:500; letter-spacing:-.35px; text-wrap:pretty; color:var(--movement-text); }

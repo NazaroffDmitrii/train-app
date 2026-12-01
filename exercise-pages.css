@@ -281,8 +281,6 @@
 /* Visible controls share the 2.84 library's rail and 48px menu slot. */
 :is(#screen-exercises,#screen-exercise-reference,#screen-exercise-detail,.xe) {
   --exercise-rail:max(12px,calc((100% - 640px)/2));
-  --exercise-slot-inset:calc((48px - var(--nav-disc))/2);
-  --exercise-button-top:calc(var(--safe-top,0px) + 4px + var(--exercise-slot-inset));
 }
 /* Section navigation shared by the exercise library and the three reference lists. */
 .ex-nav-anchor {
@@ -293,7 +291,8 @@
   --hit-size:48px; --disc-size:var(--nav-disc); --hit-inset:calc((var(--hit-size) - var(--disc-size)) / 2);
   --nav-gutter:calc(var(--exercise-rail) - var(--hit-inset));
   position:relative; z-index:5; overflow:visible;
-  padding:calc(var(--safe-top,0px) + 4px) var(--nav-gutter) 4px;
+  /* The visible disc starts at the same height as the Templates back button. */
+  padding:calc(var(--page-header-top) - var(--hit-inset)) var(--nav-gutter) 4px;
 }
 :is(#screen-exercises,#screen-exercise-reference).with-section-menu .exercises-header-top {align-items:center;gap:8px;min-height:48px;}
 #screen-exercises .exercise-list-heading {flex:1;min-width:0;}
@@ -742,7 +741,7 @@ button.nav-disc::after,.xe .card-toolbar :is(.card-back,.card-action)::after {co
 /* The title lines share the space between the controls, then the whole column. */
 :is(#screen-exercise-detail.xd-view,.xe) .card-header .card-toolbar {
   display:flow-root;box-sizing:border-box;
-  padding:var(--exercise-button-top) var(--exercise-rail) 0;
+  padding:var(--page-header-top) var(--exercise-rail) 0;
   min-height:0;
 }
 .card-nav-left,.card-nav-right {width:calc(var(--nav-disc) + 9px);height:var(--nav-disc);}
@@ -779,7 +778,7 @@ button.nav-disc::after,.xe .card-toolbar :is(.card-back,.card-action)::after {co
 .card-header .card-toolbar .card-title,#screen-exercise-detail #exd-title.card-title {font-size:calc(5 * var(--header-unit));font-weight:700;}
 /* Drill-down reference pages use the same visible button coordinates as the menu. */
 #screen-exercise-reference:not(.with-section-menu) .exercises-header {
-  padding-top:var(--exercise-button-top);padding-inline:var(--exercise-rail);
+  padding-top:var(--page-header-top);padding-inline:var(--exercise-rail);
 }
 #screen-exercise-reference.reference-movement .exercises-header-top {max-width:none;}
 #screen-exercise-detail.xd-view {background:var(--xd-page);}
