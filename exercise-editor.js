@@ -106,7 +106,7 @@
     rule.sources=[...new Set([...(rule.sources||[]),id])];
     render(root.querySelector('.xe-body').scrollTop);touch();
   }
-  function classificationRow(kind){
+  function classificationContent(kind){
     const choices=kind==='groups'?(editorOptions.catalog?DATA.atlasGroups():DATA.getAllCategories(editorUser)):['global','regional','local'];
     const current=[effective(kind)].flat().filter(Boolean);
     const available=[...new Set([...choices,...current])];
@@ -119,7 +119,7 @@
       const priority=current.map(value=>`<label><input type="checkbox" data-group-priority="${E(value)}" ${variant().preferredGroups?.includes(value)?'checked':''}>Показывать первым в группе «${E(value)}»</label>`).join('');
       extra='<details class="more-moves group-placement"><summary>Размещение в группах'+icon('down')+'</summary><div class="class-options">'+others+'</div>'+priority+'</details>';
     }
-    return section(kind,'<div class="class-options">'+buttons+'</div>'+extra);
+    return '<div class="class-options">'+buttons+'</div>'+extra;
   }
   function errorsHtml(){return effective('mistakes').map((m,n)=>`<article class="xe-entry" data-entry="mistakes"><div class="xe-entry-bar"><span>Ошибка ${n+1}</span><div class="xe-row-actions"><button type="button" data-delete-error="${n}" aria-label="Удалить ошибку ${n+1}">×</button></div></div>${field('Ошибка',`xe-error-${n}`,m.problem,'Что происходит при неправильном выполнении',true)}${field(icon('check')+'Исправление',`xe-fix-${n}`,m.correction,'Что сделать иначе',true,'xe-fix-input')}</article>`).join('')+`<button type="button" class="xe-soft-button" data-add-error>${icon('plus')}Добавить ошибку</button>`;}
   function featuresHtml(){return effective('features').map((text,n)=>`<article class="xe-entry" data-entry="features"><div class="xe-entry-bar"><span>Особенность ${n+1}</span><div class="xe-row-actions"><button type="button" data-delete-feature="${n}" aria-label="Удалить особенность ${n+1}">×</button></div></div>${field('Полный текст',`xe-feature-${n}`,text,'Одна особенность — одна карточка',true)}</article>`).join('')+`<button type="button" class="xe-soft-button" data-add-feature>${icon('plus')}Добавить особенность</button>`;}
@@ -136,12 +136,9 @@
     }).join('');
   }
   function movesHtml(){
-    const source=editorOptions.catalog?DATA.atlasMovements():DATA.refMovements(editorUser);
-    const selected=effective('movement'),groups=effective('groups');
-    const sorted=[...source.filter(item=>groups.includes(item.group)),...source];
-    const rest=[...new Set(sorted.map(item=>item.name))].filter(name=>!selected.includes(name));
-    const options=names=>names.map(name=>`<button type="button" data-move-choice="${E(name)}" aria-pressed="${selected.includes(name)}">${E(name)}</button>`).join('');
-    return `<div class="option-grid motion-options">${options(selected)}${rest.length?`<button type="button" class="cell-plus" data-more-movements aria-label="Добавить движения" aria-expanded="false">${icon('plus')}</button>`:''}</div><div class="option-grid motion-options" data-extra-movements hidden>${options(rest)}</div>`;
+    const chips=effective('movement').map((name,index)=>
+      `<div class="xe-role-muscle"><span>${E(name)}</span><button type="button" class="xe-muscle-remove" data-delete-move="${index}" aria-label="Убрать ${E(name)}">×</button></div>`).join('');
+    return `<div class="xe-role-selected">${chips}<button type="button" class="cell-plus" data-pick="movement" aria-label="Добавить движения" aria-expanded="false">${icon('plus')}</button></div>`;
   }
   function addButton(attr,label){return `<button type="button" class="add-control" ${attr}>${icon('plus')}${label}</button>`;}
   function paramsHtml(){
@@ -157,7 +154,30 @@
   }
   function renameCondition(id,oldValue,newValue){for(const key of Object.keys(draft.variants)){const pairs=JSON.parse(key);if(!pairs.some(pair=>pair[0]===id&&pair[1]===oldValue))continue;const contents=draft.variants[key];delete draft.variants[key];const updated=pairs.map(([pid,value])=>({id:pid,value:pid===id&&value===oldValue?newValue:value}));draft.variants[keyFor(updated)]={...(draft.variants[keyFor(updated)]||{}),...contents};}context.forEach(value=>{if(value.id===id&&value.value===oldValue)value.value=newValue;});contextKey=context.length?keyFor(context):'';}
   function deleteOption(n,j){const p=draft.parameters[n],value=p.options[j];const keys=Object.keys(draft.variants).filter(key=>JSON.parse(key).some(pair=>pair[0]===p.id&&pair[1]===value));const remove=()=>{p.options.splice(j,1);if(p.defaultValue===value)delete p.defaultValue;keys.forEach(key=>delete draft.variants[key]);if(context.some(v=>v.id===p.id&&v.value===value)){context=[];contextKey='';render(root.querySelector('.xe-body').scrollTop);}else refreshParameters();touch();};if(keys.some(key=>Object.keys(draft.variants[key]).length))confirm('Удалить значение?','Отдельное описание для этого значения будет удалено из описания.',remove);else remove();}
-  function bundleDialog(index,trigger){const items=clone(effective('muscles')),m=items[index],options=(editorOptions.catalog?DATA.atlasMuscles():DATA.refMuscles(DATA.getCurrentUser())).find(item=>item.name===m.muscle)?.bundles||[];let selected=new Set(m.bundles?.length?m.bundles:Array.isArray(m.bundles)?m.bundles:m.bundle?[m.bundle]:[]);const d=inlinePanel(trigger,m.muscle,'<p class="xe-note">Выберите всю мышцу или один/несколько пучков.</p><div class="xe-bundle-options"></div><div class="xe-dialog-footer"><button type="button" data-done>Готово</button></div>');const draw=()=>d.querySelector('.xe-bundle-options').innerHTML=['',...new Set([...options,...selected])].map(value=>`<button type="button" class="xe-bundle-option" data-bundle="${E(value)}" aria-pressed="${value?selected.has(value):!selected.size}"><span>${E(value||'Вся мышца')}</span><b>${(value?selected.has(value):!selected.size)?'✓':''}</b></button>`).join('');d.querySelector('.xe-bundle-options').onclick=event=>{const button=event.target.closest('[data-bundle]');if(!button)return;const value=button.dataset.bundle;if(!value)selected.clear();else selected.has(value)?selected.delete(value):selected.add(value);draw();};d.querySelector('[data-done]').onclick=()=>{m.bundles=[...selected];m.bundle=m.bundles.join(' · ');setField('muscles',items);refreshKind('muscles');touch();d.close();};draw();}
+  function bundleDialog(index,trigger){
+    const muscle=effective('muscles')[index];
+    const reference=editorOptions.catalog?DATA.atlasMuscles():DATA.refMuscles(editorUser);
+    const selected=new Set(muscle.bundles?.length?muscle.bundles:muscle.bundle?[muscle.bundle]:[]);
+    const options=[...new Set([...(reference.find(item=>item.name===muscle.muscle)?.bundles||[]),...selected])];
+    const panel=inlinePanel(trigger,'Пучки мышцы '+muscle.muscle,'<div class="xe-bundle-options"></div>',true);
+    const choices=panel.querySelector('.xe-bundle-options');
+    choices.innerHTML=['',...options].map(value=>
+      `<button type="button" data-bundle="${E(value)}" aria-pressed="${value?selected.has(value):!selected.size}">${E(value||'Вся мышца')}</button>`).join('');
+    choices.onclick=event=>{
+      const button=event.target.closest('[data-bundle]');
+      if(!button)return;
+      const value=button.dataset.bundle;
+      if(!value)selected.clear();
+      else if(selected.has(value))selected.delete(value);
+      else selected.add(value);
+      const items=clone(effective('muscles')),names=[...selected];
+      items[index]={...items[index],bundles:names,bundle:names.join(' · ')};
+      setField('muscles',items);
+      trigger.textContent=items[index].bundle||'Вся мышца';
+      for(const option of choices.children)option.setAttribute('aria-pressed',option.dataset.bundle?selected.has(option.dataset.bundle):!selected.size);
+      touch();
+    };
+  }
 
   function editorHeader(){
     const header=document.createElement('header');
@@ -189,19 +209,21 @@
   }
 
   function render(scroll=0){
+    const opened=root?[...form.querySelectorAll('.exercise-section[open]')].map(el=>el.dataset.kind):[];
     activePanel?.close(false);form?.stopTextSizing?.();root?.remove();root=document.createElement('div');root.className='xe'+(editorOptions.catalog?' from-catalog':'');root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label',pendingNew?'Добавление упражнения':'Редактирование упражнения');root.innerHTML=`
     <main class="xe-body"><form class="xe-form xd-tree" id="xe-form" novalidate>
       <p class="xe-error" data-name-error hidden>Введите название упражнения.</p>
       ${sectionShell('parameters',{editing:true,open:false,attr:'data-parameters',content:'<div data-parameter-rows>'+paramsHtml()+'</div><p class="xe-error" data-param-error hidden></p>'})}
       <div class="context-slot"><button type="button" aria-expanded="false" data-context>${icon('parameters')}<b><span>${E(contextLabel())}</span></b>${icon('down')}</button></div>
-      ${classificationRow('groups')}${classificationRow('level')}
+      ${section('groups',classificationContent('groups'))}${section('level',classificationContent('level'))}
       <p class="xe-error" data-cat-error hidden>Выберите группу.</p><p class="xe-error" data-level-error hidden>Выберите тип упражнения.</p>
       ${section('movement',movesHtml())}${section('muscles',musclesHtml())}
       ${descriptionOrder.map(kind=>kind==='additional'?sectionShell(kind,{editing:true,open:false,attr:'data-extra',content:field('Материалы · ссылка','xe-media',effective('media'),'Фото, видео, документ или другая ссылка')+field('Дополнительно','xe-tip',effective('tip'),'Любая дополнительная информация',true)+legacyChoices()}):section(kind,descriptionBody(kind))).join('')}
-    </form></main><footer class="xe-footer"><div class="xe-footer-inner"><span class="xe-status"></span><div class="xe-footer-actions"><button class="xe-save" type="button" data-save>${icon('check')}<span>${pendingNew?'Добавить':'Сохранить'}</span></button></div></div><p class="xe-error" data-general-error hidden></p></footer>`;
+    </form></main><footer class="xe-footer"><div class="xe-footer-inner"><span class="xe-status"></span><div class="xe-footer-actions"><button class="xe-cancel" type="button" data-discard>Отменить</button><button class="xe-save" type="button" data-save>${icon('check')}<span>${pendingNew?'Добавить':'Сохранить'}</span></button></div></div><p class="xe-error" data-general-error hidden></p></footer>`;
     root.style.setProperty('--cat-color',groupColor(effective('groups')[0]));root.prepend(editorHeader());document.body.append(root);
     if(!pendingNew){const editor=root;ExerciseDetailPage.mountRemoval(seed,editorReturn.screen==='exerciseDetail'?editorReturn.returnScreen:editorReturn.screen,{container:editor,catalog:!!editorOptions.catalog,isCurrent:()=>root===editor&&editor.isConnected&&validContext(),onRemoved:()=>{dirty=false;dispose();}});}
     form=root.querySelector('form');
+    for(const kind of opened)form.querySelector('[data-kind="'+kind+'"]').open=true;
     root.querySelector('[data-xd-remove]')?.classList.add('card-action');
     root.querySelector('.xe-body').scrollTop=scroll;touch();
     installTextSizing(form);
@@ -235,37 +257,36 @@
           root.style.setProperty('--cat-color',groupColor(groups[0]));refreshKind('movement');
         }else setField(kind,value);
         root.querySelector('.header-fields').innerHTML=headerTags(effective('groups'),effective('level'));
-        row.outerHTML=classificationRow(kind);
-        const updated=root.querySelector('[data-kind="'+kind+'"]');
-        if(other){updated.open=true;updated.querySelector('.group-placement').open=true;[...updated.querySelectorAll('[data-other-group]')].find(b=>b.dataset.otherGroup===other)?.focus({preventScroll:true});}
-        else updated.querySelector('summary').focus({preventScroll:true});
+        const placementOpen=row.querySelector('.group-placement')?.open;
+        row.querySelector('.xd-content').innerHTML=classificationContent(kind);
+        row.querySelector('[data-count]').textContent=count(kind);
+        if(placementOpen)row.querySelector('.group-placement').open=true;
+        [...row.querySelectorAll(other?'[data-other-group]':'[data-class-value]')].find(b=>(b.dataset.otherGroup||b.dataset.classValue)===value)?.focus({preventScroll:true});
         const key=kind==='level'?'level':'cat';root.querySelector('[data-'+key+'-error]').hidden=true;
         touch();return;
       }
-      if(button.hasAttribute('data-pick')){collect();if(activePanel?.trigger===button)activePanel.close();else pickMuscles(button,button.dataset.role);}
-      if(button.hasAttribute('data-more-movements')){
-        const extra=form.querySelector('[data-extra-movements]');
-        extra.hidden=!extra.hidden;button.setAttribute('aria-expanded',String(!extra.hidden));
-      }
-      if(button.hasAttribute('data-move-choice')){
-        const name=button.dataset.moveChoice,values=effective('movement');
-        const expanded=!form.querySelector('[data-extra-movements]').hidden;
-        setField('movement',values.includes(name)?values.filter(v=>v!==name):[...values,name]);
-        refreshKind('movement');
-        if(expanded&&form.querySelector('[data-more-movements]'))form.querySelector('[data-more-movements]').click();
-        [...form.querySelectorAll('[data-move-choice]')].find(b=>b.dataset.moveChoice===name)?.focus({preventScroll:true});
-        touch();
+      if(button.hasAttribute('data-pick')){
+        collect();
+        if(activePanel?.trigger===button)activePanel.close();
+        else pickReference(button,button.dataset.role);
       }
       if(button.hasAttribute('data-default-value')){
         collect();const p=draft.parameters[Number(button.dataset.param)],v=p.options[Number(button.dataset.defaultValue)];
-        if(v&&p.defaultValue!==v)p.defaultValue=v;else delete p.defaultValue;
-        const opened=[...form.querySelectorAll('.exercise-section[open]')].map(row=>row.dataset.kind);
-        const scroll=body.scrollTop;render(scroll);
-        for(const kind of opened)form.querySelector('[data-kind="'+kind+'"]').open=true;
-        root.querySelector('.xe-body').scrollTop=scroll;touch();return;
+        if(!v?.trim())return;
+        if(p.defaultValue!==v)p.defaultValue=v;else delete p.defaultValue;
+        if(!contextKey){
+          for(const star of button.closest('[data-param-row]').querySelectorAll('[data-default-value]')){
+            const selected=!!p.defaultValue&&p.options[Number(star.dataset.defaultValue)]===p.defaultValue;
+            star.setAttribute('aria-pressed',selected);
+            star.textContent=selected?'★':'☆';
+          }
+          touch();return;
+        }
+        render(body.scrollTop);touch();return;
       }
       if(button.hasAttribute('data-context')){collect();if(activePanel?.trigger===button)activePanel.close();else contextDialog(button);}
       if(button.hasAttribute('data-edit-bundles')){collect();if(activePanel?.trigger===button)activePanel.close();else bundleDialog(Number(button.dataset.editBundles),button);}if(button.hasAttribute('data-add-param-value')){collect();draft.parameters[Number(button.dataset.addParamValue)].options.push('');refreshParameters();touch();}if(button.hasAttribute('data-delete-param-value')){collect();deleteOption(Number(button.dataset.param),Number(button.dataset.deleteParamValue));}
+      if(button.hasAttribute('data-discard'))discardEditor();
       if(button.hasAttribute('data-close'))closeEditor();
       if(button.hasAttribute('data-save'))save();
 
@@ -275,7 +296,7 @@
       if(button.hasAttribute('data-preset')){collect();draft.parameters.push({id:crypto.randomUUID(),name:'',options:['']});refreshParameters();form.querySelector('[data-param-row]:last-child [data-param-name]')?.focus();touch();}
       if(button.hasAttribute('data-delete-param')){collect();const id=draft.parameters[Number(button.dataset.deleteParam)].id;const used=Object.keys(draft.variants).some(k=>JSON.parse(k).some(pair=>pair[0]===id));const remove=()=>{draft.parameters.splice(Number(button.dataset.deleteParam),1);for(const k of Object.keys(draft.variants))if(JSON.parse(k).some(pair=>pair[0]===id))delete draft.variants[k];if(context.some(v=>v.id===id)){context=[];contextKey='';render(body.scrollTop);}else refreshParameters();touch();};if(used)confirm('Удалить параметр?','Его отдельные описания тоже будут удалены из описания.',remove);else remove();}
     };
-    form.onsubmit=event=>{event.preventDefault();save();};root.onkeydown=event=>{if(event.key==='Tab'){const targets=[...root.querySelectorAll('button,input,textarea,select,summary')].filter(el=>!el.disabled&&el.type!=='hidden'&&el.getClientRects().length&&!el.closest('[inert]'));const first=targets[0],last=targets.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}if(event.key==='Escape'&&!document.querySelector('dialog[open]')){event.preventDefault();if(activePanel)activePanel.close();else closeEditor();}};
+    form.onsubmit=event=>{event.preventDefault();save();};root.onkeydown=event=>{if(event.target.closest('dialog[open]'))return;if(event.key==='Tab'){const targets=[...root.querySelectorAll('button,input,textarea,select,summary')].filter(el=>!el.disabled&&el.type!=='hidden'&&el.getClientRects().length&&!el.closest('[inert]'));const first=targets[0],last=targets.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}if(event.key==='Escape'&&!document.querySelector('dialog[open]')){event.preventDefault();if(activePanel)activePanel.close();else closeEditor();}};
   }
   function collect(){
     if(!form)return;const value=id=>root.querySelector('#'+id)?.value||'';draft.name=root.querySelector('#xe-name').innerText.replace(/\s*\n+\s*/g,' ').trim();
@@ -304,20 +325,23 @@
     if(kind==='restrictions')return field('Ограничения','xe-restrictions',effective(kind),'Укажите ограничения, если они есть',true);
     return kind==='features'?featuresHtml():errorsHtml();
   }
-  function refreshKind(kind){
+  function refreshKind(kind,keepPanel=false){
     const el=root.querySelector('[data-kind="'+kind+'"]');
     const content=kind==='movement'?movesHtml():kind==='muscles'?musclesHtml():descriptionBody(kind);
     const closed=[...el.querySelectorAll('[data-muscle-role]:not([open])')].map(n=>n.dataset.muscleRole);
-    el.outerHTML=section(kind,content,el.open);
+    if(!keepPanel&&activePanel&&el.contains(activePanel))activePanel.close(false);
+    el.querySelector('.xd-content').innerHTML=content;
+    el.querySelector('[data-count]').textContent=count(kind);
     closed.forEach(role=>{form.querySelector('[data-muscle-role="'+role+'"]').open=false;});
   }
   function mutate(kind,fn){collect();const items=clone(effective(kind));fn(items);setField(kind,items);refreshKind(kind);touch();}
   let activePanel=null;
-  function inlinePanel(trigger,title,html){
+  function inlinePanel(trigger,title,html,fold=false){
     if(!trigger?.closest||!root.contains(trigger))trigger=root.querySelector('[data-save]');
     if(activePanel)activePanel.close(false);
     const panel=document.createElement('section');panel.className='inline-panel';panel.setAttribute('aria-label',title);
-    panel.innerHTML=`<div class="inline-panel-head"><strong>${E(title)}</strong><button type="button" data-panel-close aria-label="Свернуть">×</button></div>${html}`;
+    if(fold)panel.classList.add('bundle-panel');
+    panel.innerHTML=fold?html+'<button type="button" class="aw-param-fold aw-chevron" data-panel-close aria-label="Свернуть пучки">'+icon('down')+'</button>':`<div class="inline-panel-head"><strong>${E(title)}</strong><button type="button" data-panel-close aria-label="Свернуть">×</button></div>${html}`;
     const host=trigger.closest('.context-slot,.xe-role-field,.xe-role-muscle,.xe-param-row,.xd-content,.xe-footer,.card-header')||root.querySelector('form');
     host.append(panel);activePanel=panel;panel.trigger=trigger;trigger.setAttribute('aria-expanded','true');
     panel.close=(focus=true)=>{panel.remove();panel.trigger.setAttribute('aria-expanded','false');if(activePanel===panel)activePanel=null;if(focus&&panel.trigger.isConnected)panel.trigger.focus({preventScroll:true});};
@@ -329,33 +353,38 @@
     const d=inlinePanel(trigger||root.querySelector('.xe-footer button'),title,`<p>${E(text)}</p><div class="inline-actions"><button type="button" data-no>Остаться</button><button type="button" data-yes>Продолжить</button></div>`);
     d.querySelector('[data-no]').onclick=()=>d.close();d.querySelector('[data-yes]').onclick=()=>{d.close();callback();};
   }
-  function pickMuscles(trigger,role){
-    const all=editorOptions.catalog?DATA.atlasMuscles():DATA.refMuscles(editorUser);
-    const panel=inlinePanel(trigger,roles.find(([id])=>id===role)[1],
+  function pickReference(trigger,role){
+    const kind=trigger.dataset.pick,movements=kind==='movement';
+    const all=movements?(editorOptions.catalog?DATA.atlasMovements():DATA.refMovements(editorUser))
+      :(editorOptions.catalog?DATA.atlasMuscles():DATA.refMuscles(editorUser));
+    const panel=inlinePanel(trigger,movements?'Движения':roles.find(([id])=>id===role)[1],
       '<div class="muscle-filters"></div><div class="option-grid muscle-choices"></div><p class="xe-note" data-empty hidden>Ничего не найдено</p>');
-    let group=effective('groups')[0]||'';
+    let group=effective('groups').find(name=>all.some(item=>item.group===name))||'';
     const filters=panel.querySelector('.muscle-filters'),choices=panel.querySelector('.muscle-choices');
     function draw(){
-      const current=effective('muscles');
+      const current=effective(kind);
       filters.innerHTML=['',...new Set(all.map(m=>m.group).filter(Boolean))].map(g=>`<button type="button" data-filter="${E(g)}" aria-pressed="${group===g}">${E(g||'Все')}</button>`).join('');
       const list=all.filter(m=>!group||m.group===group);
       choices.innerHTML=list.map(m=>{
-        const existing=current.find(item=>item.muscle===m.name),unavailable=existing&&visibleRole(existing)!==role;
-        return `<button type="button" data-muscle="${E(m.name)}" aria-pressed="${existing&&visibleRole(existing)===role}" ${unavailable?'disabled':''}>${E(m.name)}${unavailable?`<small>${E(roles.find(([id])=>id===visibleRole(existing))?.[1]||'')}</small>`:''}</button>`;
+        const existing=movements?current.includes(m.name):current.find(item=>item.muscle===m.name);
+        const unavailable=!movements&&existing&&visibleRole(existing)!==role;
+        return `<button type="button" data-choice="${E(m.name)}" aria-pressed="${!!existing&&!unavailable}" ${unavailable?'disabled':''}>${E(m.name)}${unavailable?`<small>${E(roles.find(([id])=>id===visibleRole(existing))?.[1]||'')}</small>`:''}</button>`;
       }).join('');
       panel.querySelector('[data-empty]').hidden=!!list.length;
     }
     filters.onclick=e=>{const b=e.target.closest('[data-filter]');if(b){group=b.dataset.filter;draw();}};
     choices.onclick=e=>{
-      const b=e.target.closest('[data-muscle]');if(!b||b.disabled)return;
-      const name=b.dataset.muscle,current=effective('muscles'),wasSelected=current.some(m=>visibleRole(m)===role&&m.muscle===name);
-      const next=wasSelected?current.filter(m=>m.muscle!==name):[...current,{muscle:name,role,bundle:'',bundles:[]}];
-      setField('muscles',next);touch();
-      // Refresh the selected muscles while keeping the expanded selector in place.
-      refreshKind('muscles');
-      const nextTrigger=root.querySelector('[data-pick="muscles"][data-role="'+role+'"]');
-      nextTrigger.closest('.xe-role-field').append(panel);nextTrigger.setAttribute('aria-expanded','true');panel.trigger=nextTrigger;
-      draw();[...choices.children].find(option=>option.dataset.muscle===name)?.focus({preventScroll:true});
+      const b=e.target.closest('[data-choice]');if(!b||b.disabled)return;
+      const name=b.dataset.choice,current=effective(kind);
+      const next=b.getAttribute('aria-pressed')==='true'
+        ?current.filter(item=>(movements?item:item.muscle)!==name)
+        :[...current,movements?name:{muscle:name,role,bundle:'',bundles:[]}];
+      setField(kind,next);touch();
+      refreshKind(kind,true);
+      const nextTrigger=form.querySelector(movements?'[data-pick="movement"]':'[data-pick="muscles"][data-role="'+role+'"]');
+      nextTrigger.closest('.xe-role-field,.xd-content').append(panel);
+      nextTrigger.setAttribute('aria-expanded','true');panel.trigger=nextTrigger;
+      draw();[...choices.children].find(option=>option.dataset.choice===name)?.focus({preventScroll:true});
     };
     draw();
   }
@@ -446,7 +475,19 @@
       else if(editorReturn.screen==='exerciseReference')renderExerciseReference();
     }catch(error){if(root===editor){const message=root.querySelector('[data-general-error]');message.textContent='Ошибка сохранения: '+error.message;message.hidden=false;}}finally{editor.inert=false;button.disabled=false;}
   }
-  function closeEditor(){collect();const close=()=>{const {screen,exerciseId,returnScreen,scope}=editorReturn;dispose();if(screen==='exerciseDetail'&&exerciseId)openExerciseDetail(exerciseId,returnScreen,{scope,executionSnapshot:editorReturn.snapshot});};if(dirty)confirm('Выйти без сохранения?','Несохранённые изменения формы будут сброшены.',close);else close();}
+  function discardEditor(){
+    const {screen,exerciseId,returnScreen,scope,snapshot}=editorReturn;
+    dispose();
+    if(screen==='exerciseDetail'&&exerciseId)openExerciseDetail(exerciseId,returnScreen,{scope,executionSnapshot:snapshot});
+  }
+  function closeEditor(){
+    collect();touch();
+    if(!dirty){discardEditor();return;}
+    const dialog=ExerciseDetailPage.decisionDialog(root,'Сохранить изменения?',
+      '<button type="button" data-leave>Выйти без сохранения</button><button type="button" data-commit>Сохранить</button>');
+    dialog.querySelector('[data-leave]').onclick=()=>{dialog.close();discardEditor();};
+    dialog.querySelector('[data-commit]').onclick=()=>{dialog.close();save();};
+  }
   function open(exerciseId,options={}){
     if(!canEditExerciseLibrary(options.catalog))return;
     const user=DATA.getCurrentUser(),source=DATA.libraryExercises(user,options.catalog),ex=exerciseId?source.find(e=>e.id===exerciseId):null;if(exerciseId&&!ex)return;

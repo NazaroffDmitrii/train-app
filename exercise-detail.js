@@ -96,14 +96,27 @@
    screen.querySelector('.card-nav-right').append(button);
    button.onclick=()=>{if(owner===Auth.userId()&&userId===DATA.getCurrentUser())confirmRemoval(ex,returnScreen,{...options,catalog});};
  }
+ function decisionDialog(screen,title,actions,body=''){
+   const dialog=document.createElement('dialog');
+   dialog.className='xd-sheet xd-remove-sheet';
+   dialog.setAttribute('aria-label',title);
+   dialog.innerHTML=`<h2 tabindex="-1" autofocus>${escHtml(title)}</h2>${body}<p class="xd-editor-error" role="alert" hidden></p><div class="xd-remove-actions">${actions}</div>`;
+   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+   dialog.addEventListener('click',event=>{if(event.target===dialog){
+     const r=dialog.getBoundingClientRect();
+     if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();
+   }});
+   screen.append(dialog);dialog.showModal();
+   return dialog;
+ }
  function confirmRemoval(ex,returnScreen,options){
-   const {catalog}=options,screen=options.container||$('screen-exercise-detail'),label=removalLabel(ex,catalog);
+   const {catalog}=options,screen=options.container||$('screen-exercise-detail');
    const userId=DATA.getCurrentUser(),owner=Auth.userId();
    const current=()=>owner===Auth.userId()&&userId===DATA.getCurrentUser()&&!Auth.contextChanged()&&canEditExerciseLibrary(catalog);
    if(!current()||options.isCurrent&&!options.isCurrent())return;
-   const dialog=document.createElement('dialog');dialog.className='xd-sheet xd-remove-sheet';
-   dialog.innerHTML=`<h2>${label}?</h2><p>«${escHtml(ex.name)}» ${catalog?'будет удалено из общего каталога у всех.':ex.catalogSource||DATA.atlasExerciseById(ex.id)?'исчезнет из «Моих». История тренировок сохранится.':'можно будет восстановить в «Недавно удалённых» в течение 7 дней.'}</p><p class="xd-editor-error" role="alert" hidden></p><div class="xd-remove-actions"><button type="button" data-cancel>Отмена</button><button type="button" data-remove-confirm>${label}</button></div>`;
-   dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove());screen.append(dialog);dialog.showModal();
+   const title=catalog?'Вы уверены, что хотите удалить упражнение из каталога?':'Вы уверены, что хотите убрать упражнение из «Моих»?';
+   const dialog=decisionDialog(screen,title,`<button type="button" data-cancel>Отмена</button><button type="button" class="btn-chip danger" data-remove-confirm>${catalog?'Удалить':'Убрать'}</button>`);
+   dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
    const refresh=()=>{renderExercisesList(exercisesSearch.value);if(SCREENS.exerciseReference.classList.contains('active'))renderExerciseReference();};
    dialog.querySelector('[data-remove-confirm]').onclick=async event=>{
      if(!current()||options.isCurrent&&!options.isCurrent()){dialog.close();return;}
@@ -132,6 +145,61 @@
          else showToast('Не удалось восстановить упражнение');
        });
      }catch(error){const message=dialog.querySelector('.xd-editor-error');message.textContent='Не удалось удалить: '+error.message;message.hidden=false;confirm.disabled=false;}
+   };
+ }
+ const fieldLabels={...sectionNames,name:'Название',groups:'Группа',level:'Тип упражнения',tip:'Дополнительно',
+   media:'Материалы',variants:'Описания вариантов',equipment:'Оборудование',load:'Нагрузка',reference:'Источник',
+   family:'Группа вариантов',variation:'Название варианта',movementGroup:'Группа движений',format:'Формат'};
+ function describeField(key,value){
+   if(key==='level')return LEVEL_LABELS[value]||value;
+   if(key==='format')return value==='run'?'Бег':'Силовое';
+   if(key==='muscles')return value.map(m=>[m.muscle,(m.bundles||[]).join(' · '),m.role==='target'?'основная':'вспомогательная'].filter(Boolean).join(' · ')).join('\n');
+   if(key==='mistakes')return value.map(m=>[m.problem,m.correction].filter(Boolean).join(' → ')).join('\n');
+   if(key==='parameters')return value.map(p=>p.name+' — '+p.options.map(v=>v===p.defaultValue?v+' ★':v).join(', ')).join('\n');
+   if(key==='variants')return Object.entries(value).map(([condition,rule])=>
+     JSON.parse(condition).map(pair=>pair[1]).join(' · ')+' — '+Object.entries(rule).map(([kind,v])=>
+       (fieldLabels[kind]||({preferredGroups:'Приоритет групп',sources:'Связанные карточки'})[kind]||kind)+' · '+describeField(kind,v)).join('\n')).join('\n');
+   return Array.isArray(value)?value.join(' · '):value;
+ }
+ function catalogComparison(mine,source){
+   const local=DATA.catalogFields(mine),remote=DATA.catalogFields(source);
+   const baseline=mine.catalogSource.fields,latest=baseline&&DATA.catalogSourceVersion(source).fields;
+   const changes=Object.keys(remote).filter(key=>baseline?baseline[key]!==latest[key]:
+     DATA.catalogFingerprint({value:local[key]})!==DATA.catalogFingerprint({value:remote[key]}));
+   if(!changes.length)return '<p>Поля вашей карточки совпадают с каталогом.</p>';
+   const rows=changes.map(key=>`<section><b>${escHtml(fieldLabels[key])}</b><dl><dt>Мои</dt><dd>${escHtml(describeField(key,local[key])||'—')}</dd><dt>Каталог</dt><dd>${escHtml(describeField(key,remote[key])||'—')}</dd></dl></section>`).join('');
+   return `<details class="xd-update-fields"><summary>${baseline?'Что изменилось':'Отличия от моей версии'}</summary>${rows}</details>`;
+ }
+ function mountCatalogUpdate(screen,inner,ex,catalog,returnScreen,userId){
+   if(!DATA.catalogUpdateAvailable(userId,ex.id)||DATA.isHidden(userId,ex.id))return;
+   const owner=Auth.userId();
+   const info=document.createElement('button');info.type='button';info.className='xd-update-info';
+   info.setAttribute('aria-label','Упражнение в каталоге изменилось');
+   info.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v2"/></svg>';
+   inner.prepend(info);
+   info.onclick=()=>{
+     const mine=DATA.getOwnExercises(userId).find(item=>item.id===ex.id);
+     const source=mine&&DATA.atlasExerciseById(mine.catalogSource?.id);
+     if(!source)return;
+     const fingerprint=DATA.catalogFingerprint(source);
+     const review=catalog?'':'<button type="button" class="xd-review" data-review>Открыть карточку каталога →</button>';
+     const dialog=decisionDialog(screen,'Упражнение в каталоге изменилось',
+       '<button type="button" data-keep>Оставить мою версию</button><button type="button" data-update>Обновить мою версию</button>',
+       catalogComparison(mine,source)+review);
+     const current=()=>owner===Auth.userId()&&userId===DATA.getCurrentUser()&&!Auth.contextChanged()&&_detailExerciseId===ex.id&&screen.classList.contains('active');
+     if(!catalog)dialog.querySelector('[data-review]').onclick=()=>{dialog.close();if(current())openExerciseDetail(source.id,returnScreen,{scope:'catalog'});};
+     const decide=update=>{
+       if(!current()){dialog.close();return;}
+       try{
+         const applied=update?DATA.refreshExerciseFromCatalog(userId,ex.id,fingerprint):DATA.keepExerciseVersion(userId,ex.id,fingerprint);
+         if(applied&&update)_executionDrafts.delete(executionDraftKey(userId,ex.id));
+         dialog.close();
+         openExerciseDetail(ex.id,returnScreen,{scope:catalog&&!update?'catalog':'mine'});
+         if(!applied)showToast('Карточка изменилась. Проверьте обновление ещё раз.');
+       }catch(error){const msg=dialog.querySelector('[role=alert]');msg.textContent=error.message;msg.hidden=false;}
+     };
+     dialog.querySelector('[data-keep]').onclick=()=>decide(false);
+     dialog.querySelector('[data-update]').onclick=()=>decide(true);
    };
  }
  function decorate(ex,returnScreen,options,snapshot,resolved){
@@ -284,30 +352,13 @@
    oldToolbar?.remove();
    const material=media||(ex.media&&isHttpUrl(ex.media)?body.querySelector('a.exd-video-btn'):null);
    const inner=document.createElement('div');inner.className='xd-scroll-inner';inner.append(...(material?[material]:[]),...(tree.querySelector('.xd-section')?[tree]:[]));body.replaceChildren(inner);
-   if(!catalog&&!options.previewExercise&&DATA.catalogUpdateAvailable(userId,ex.id)){
-     const notice=document.createElement('section');notice.className='xd-catalog-update';
-     notice.innerHTML='<p><b>В каталоге есть обновление</b><br>Ваша версия сохранена. Можно оставить её или заменить версией из каталога.</p><button type="button" class="btn-chip">Посмотреть обновление</button>';
-     notice.querySelector('button').onclick=()=>{
-       const owner=Auth.userId(),source=DATA.atlasExerciseById(ex.catalogSource.id);
-       if(!source)return;
-       const dialog=document.createElement('dialog');dialog.className='xd-sheet';
-       dialog.innerHTML=`<h2>Обновить упражнение?</h2><p>Версия из каталога: ${escHtml(source.name)}. Название, описание, группа и параметры вашей копии будут заменены. История тренировок сохранится.</p><button type="button" data-review>Открыть версию каталога</button><button type="button" data-update>Обновить мою копию</button><button type="button" data-keep>Оставить текущую</button>`;
-       screen.append(dialog);dialog.addEventListener('close',()=>dialog.remove());
-       dialog.querySelector('[data-keep]').onclick=()=>dialog.close();
-       dialog.querySelector('[data-review]').onclick=()=>{dialog.close();openExerciseDetail(source.id,returnScreen,{scope:'catalog'});};
-       dialog.querySelector('[data-update]').onclick=()=>{
-         if(owner!==Auth.userId()||userId!==DATA.getCurrentUser()||Auth.contextChanged())return;
-         try{
-           if(!DATA.refreshExerciseFromCatalog(userId,ex.id))return;
-           _executionDrafts.delete(executionDraftKey(userId,ex.id));
-           dialog.close();openExerciseDetail(ex.id,returnScreen,{scope:'mine'});
-         }catch(error){showToast(error.message);}
-       };
-       dialog.showModal();
-     };
-     inner.prepend(notice);
-   }
+   if(!options.previewExercise)mountCatalogUpdate(screen,inner,ex,catalog,returnScreen,userId);
    body.scrollTop=0;
  }
- window.ExerciseDetailPage={currentExecution,decorate,mountRemoval,confirmRemoval,cardIcon,sectionShell,descriptionOrder,fillCardHeader,headerTags,libraryTabs};
+ // Pointer taps toggle a section only through its two disclosure controls.
+ document.addEventListener('click',event=>{
+   const heading=event.target.closest('.exercise-section>summary,.xe-role-heading,.exd-muscle-role>summary');
+   if(heading&&event.detail&&!event.target.closest('.xd-node,summary>svg'))event.preventDefault();
+ });
+ window.ExerciseDetailPage={decisionDialog,currentExecution,decorate,mountRemoval,confirmRemoval,cardIcon,sectionShell,descriptionOrder,fillCardHeader,headerTags,libraryTabs};
 })();

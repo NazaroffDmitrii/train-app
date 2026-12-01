@@ -634,6 +634,21 @@ const DATA = (() => {
       h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
       return `v1:${text.length}:${(h1 >>> 0).toString(16)}:${(h2 >>> 0).toString(16)}`;
     },
+    catalogFields(ex) {
+      const a=ex.atlas||{};
+      return {name:ex.name, ...ExerciseDescriptions.base(ex), parameters:a.executionParameters||[],
+        variants:ExerciseDescriptions.variants(ex), equipment:a.equipment||'', load:a.loadTypes||[],
+        reference:a.referenceUrl||'', family:ex.groupName||'', variation:a.variationName||'',
+        movementGroup:a.movementGroup||'', format:ex.type||'strength'};
+    },
+    catalogSourceVersion(base) {
+      const fields={};
+      for(const [key,value] of Object.entries(this.catalogFields(base))){
+        if(Object.keys(value||{}).length)
+          fields[key]=this.catalogFingerprint({value});
+      }
+      return {id:base.id,fingerprint:this.catalogFingerprint(base),fields};
+    },
     copyCatalogExercise(userId, base) {
       const copy = JSON.parse(JSON.stringify(base));
       copy.owner = userId;
@@ -644,7 +659,7 @@ const DATA = (() => {
         while (groups.some(g => g.id === id && g.name !== copy.groupName)) id = `snapshot:${copy.groupId}:${++suffix}`;
         copy.groupId = id;
       }
-      copy.catalogSource = {id:base.id, fingerprint:this.catalogFingerprint(base)};
+      copy.catalogSource = this.catalogSourceVersion(base);
       return copy;
     },
     // One-time conversion, after cloud adoption. IDs stay stable for workout history.
@@ -655,7 +670,7 @@ const DATA = (() => {
       const hidden = new Set(this.getHiddenIds(userId));
       const copies = own.map(ex => {
         const base = ATLAS_BY_ID.get(ex.id);
-        return base && !ex.catalogSource ? {...ex,catalogSource:{id:base.id,fingerprint:this.catalogFingerprint(base)}} : ex;
+        return base && !ex.catalogSource ? {...ex,catalogSource:this.catalogSourceVersion(base)} : ex;
       });
       for (const base of LEGACY_EXERCISES) {
         if (!ids.has(base.id) && !hidden.has(base.id)) copies.push(this.copyCatalogExercise(userId,base));
@@ -669,10 +684,18 @@ const DATA = (() => {
       const base = ex && ATLAS_BY_ID.get(ex.catalogSource?.id);
       return !!base && ex.catalogSource.fingerprint !== this.catalogFingerprint(base);
     },
-    refreshExerciseFromCatalog(userId, exerciseId) {
+    keepExerciseVersion(userId, exerciseId, fingerprint) {
       const list = this.getOwnExercises(userId), ex = list.find(e => e.id === exerciseId);
       const base = ex && ATLAS_BY_ID.get(ex.catalogSource?.id);
-      if (!base) return false;
+      if (!base || fingerprint !== this.catalogFingerprint(base)) return false;
+      ex.catalogSource = this.catalogSourceVersion(base);
+      this.saveOwnExercises(userId, list);
+      return true;
+    },
+    refreshExerciseFromCatalog(userId, exerciseId, fingerprint) {
+      const list = this.getOwnExercises(userId), ex = list.find(e => e.id === exerciseId);
+      const base = ex && ATLAS_BY_ID.get(ex.catalogSource?.id);
+      if (!base || (fingerprint && fingerprint !== this.catalogFingerprint(base))) return false;
       const copy = {...this.copyCatalogExercise(userId,base),id:exerciseId};
       this.saveOwnExercises(userId,list.map(e => e.id === exerciseId ? copy : e));
       return true;
@@ -1284,8 +1307,29 @@ const DATA = (() => {
        у другого пользователя — дальнейшие правки одной не влияют на другую. */
 
     // Старые записи не имели type: считаем их силовыми без миграции хранилища.
-    getTemplates(userId) { return ls(`train_templates_${userId}`, []).map(t => ({ ...t, type: t.type === "run" ? "run" : "strength", exercises: Array.isArray(t.exercises) ? t.exercises : [] })); },
-    saveTemplates(userId, list) { lsSet(`train_templates_${userId}`, list); },
+    getTemplates(userId) {
+      const list = ls(`train_templates_${userId}`, []).map(t => ({...t,
+        type:t.type === "run" ? "run" : "strength", exercises:Array.isArray(t.exercises) ? t.exercises : []}));
+      // Earlier versions synced the last template for a repeated ID. Preserve
+      // its ID and give each surviving sibling a stable, unoccupied ID.
+      const reserved = new Set(list.map(t => t.id));
+      if (reserved.size === list.length) return list;
+      const seen = new Set();
+      for (let index = list.length - 1; index >= 0; index--) {
+        const template = list[index];
+        if (seen.has(template.id)) {
+          let suffix = 2;
+          while (reserved.has(template.id + "_" + suffix)) suffix++;
+          template.id += "_" + suffix;
+          reserved.add(template.id);
+        }
+        seen.add(template.id);
+      }
+      return list;
+    },
+    saveTemplates(userId, list) {
+      if (!lsSet(`train_templates_${userId}`, list)) throw Error("Не удалось сохранить шаблоны");
+    },
     getTemplateGroups(userId) { return ls(`train_template_groups_${userId}`, []); },
     saveTemplateGroups(userId, groups) { lsSet(`train_template_groups_${userId}`, [...new Set(groups.map(x => String(x || "").trim()).filter(Boolean))]); },
     getTemplate(userId, templateId) {
@@ -1297,7 +1341,7 @@ const DATA = (() => {
     createTemplateFromWorkout(userId, workout, name) {
       const list = this.getTemplates(userId);
       const tpl = {
-        id: `t_${Date.now()}`,
+        id: `t_${crypto.randomUUID()}`,
         name: (name || "").trim() || workout.name || "Новый шаблон",
         type: workout.type === "run" ? "run" : "strength",
         createdAt: Date.now(),
@@ -1328,7 +1372,7 @@ const DATA = (() => {
     createBlankTemplate(userId, name, type = "strength") {
       const list = this.getTemplates(userId);
       const tpl = {
-        id: `t_${Date.now()}`,
+        id: `t_${crypto.randomUUID()}`,
         name: (name || "").trim() || "Новый шаблон",
         type: type === "run" ? "run" : "strength",
         createdAt: Date.now(),
@@ -1375,7 +1419,7 @@ const DATA = (() => {
       const source = this.getTemplate(userId, templateId);
       if (!source) return null;
       const copy = JSON.parse(JSON.stringify(source));
-      copy.id = `t_${Date.now()}`;
+      copy.id = `t_${crypto.randomUUID()}`;
       copy.name = `${source.name} (копия)`;
       copy.createdAt = Date.now();
       copy.updatedAt = Date.now();
@@ -1419,7 +1463,7 @@ const DATA = (() => {
       if (!tpl) return null;
       const copy = {
         ...JSON.parse(JSON.stringify(tpl)),
-        id: `t_${Date.now()}`,
+        id: `t_${crypto.randomUUID()}`,
         createdAt: Date.now(),
         updatedAt: Date.now(),
         archived: false,
@@ -1498,6 +1542,10 @@ const DATA = (() => {
    DOM refs
    ========================================================================== */
 const $ = id => document.getElementById(id);
+document.addEventListener('pointerdown',()=>document.documentElement.classList.remove('keyboard-navigation'),true);
+document.addEventListener('keydown',event=>{
+  if(event.key==='Tab')document.documentElement.classList.add('keyboard-navigation');
+},true);
 
 // Тактильная отдача (Vibration API). Поддерживается не везде (например, не
 // в Safari/iOS — там просто молча ничего не произойдёт, это нормально).
@@ -10620,13 +10668,17 @@ function deleteTemplateWithUndo(id) {
     confirmLabel: "Удалить",
     onConfirm: () => {
       const trashId = Trash.push(userId, { type: "template", label: tpl.name || "Шаблон", sub: "Шаблон", data: { template: JSON.parse(JSON.stringify(tpl)) } });
-      const snapshot = [...DATA.getTemplates(userId)];
+      const position = DATA.getTemplates(userId).findIndex(item => item.id === id);
       DATA.deleteTemplate(userId, id);
       SyncQueue.push("template:delete", { templateId: id });
       renderTemplatesList();
       showUndoToast("Шаблон удалён", () => {
         Trash.remove(userId, trashId);
-        DATA.saveTemplates(userId, snapshot);
+        const current = DATA.getTemplates(userId);
+        if (!current.some(item => item.id === id)) {
+          current.splice(Math.max(0, position), 0, tpl);
+          DATA.saveTemplates(userId, current);
+        }
         SyncQueue.push("template:create", {});
         renderTemplatesList();
         showToast("Восстановлено");
