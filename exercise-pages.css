@@ -787,7 +787,7 @@ button.nav-disc::after,.xe .card-toolbar :is(.card-back,.card-action)::after {co
 /* Give standalone WebKit a painted header at the viewport edge to sample. */
 @media (display-mode: standalone), (display-mode: fullscreen) {
   @supports (-webkit-touch-callout: none) {
-    :is(#screen-exercises,#screen-exercise-reference).active > .exercises-header {
+    #screen-exercise-reference.active > .exercises-header {
       position:sticky;top:0;
       background-color:var(--movement-header);
       background-image:inherit;
