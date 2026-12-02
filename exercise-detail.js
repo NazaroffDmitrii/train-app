@@ -6,12 +6,33 @@
   const cardIcon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.features}"/></svg>`;
   const sectionNames={parameters:'Параметры выполнения',groups:'Группа',level:'Тип упражнения',movement:'Движения',muscles:'Рабочие мышцы',technique:'Техника выполнения',restrictions:'Ограничения',features:'Особенности',mistakes:'Типичные ошибки',additional:'Дополнительно'};
   const descriptionOrder=['technique','mistakes','restrictions','features','additional'];
-  function sectionShell(kind,{content='',editing=false,open=true,count='',fallback='',attr=''}={}){
+  function sectionShell(kind,{content='',editing=false,open=true,count='',contextLabel='',fallback='',attr=''}={}){
     const title=sectionNames[kind]||fallback;
     return `<details class="xd-section exercise-section" data-section-kind="${kind}" ${editing?'data-kind="'+kind+'"':''} ${open?'open':''} ${attr}>
-      <summary class="xd-section-heading"><span class="xd-node" aria-hidden="true">${cardIcon(kind)}</span><span class="xd-heading-title">${escHtml(title)}</span>${editing?`<span class="xe-summary-count" data-count="${kind}">${escHtml(count)}</span>`:'<span class="xd-section-parameters" hidden></span>'}${cardIcon('down')}</summary>
+      <summary class="xd-section-heading"><span class="xd-node" aria-hidden="true">${cardIcon(kind)}</span><span class="xd-heading-title">${escHtml(title)}${contextLabel?`<button type="button" data-context title="Выбрать описание для редактирования" aria-expanded="false">${escHtml(contextLabel)}</button>`:''}</span>${contextLabel?'':editing?`<span class="xe-summary-count" data-count="${kind}">${escHtml(count)}</span>`:'<span class="xd-section-parameters" hidden></span>'}${cardIcon('down')}</summary>
       <div class="xd-content${editing?' xe-disclosure-body':''}">${content}</div></details>`;
   }
+  function trackSectionLine(tree){
+    const sections=tree.querySelectorAll('.exercise-section');
+    if(!sections.length)return;
+    const first=sections[0].querySelector('.xd-node'),last=sections[sections.length-1];
+    function measure(){
+      const origin=tree.getBoundingClientRect(),start=first.getBoundingClientRect();
+      if(!start.width)return;
+      const content=last.querySelector('.xd-content');
+      const lastRow=(last.open||last.tagName!=='DETAILS')&&[...content.children].reverse().find(el=>el.getClientRects().length);
+      const end=last.querySelector('.xd-node').getBoundingClientRect();
+      tree.style.setProperty('--line-x',(start.left+start.width/2-origin.left-.5)+'px');
+      tree.style.setProperty('--line-top',(start.top+start.height/2-origin.top)+'px');
+      tree.style.setProperty('--line-end',(lastRow?lastRow.getBoundingClientRect().bottom:end.top+end.height/2)-origin.top+'px');
+    }
+    const observer=new ResizeObserver(measure);
+    observer.observe(tree);observer.observe(last);
+    tree.addEventListener('toggle',measure,true);
+    measure();
+    return ()=>{observer.disconnect();tree.removeEventListener('toggle',measure,true);};
+  }
+  let stopDetailLine;
   function headerTags(groups,level,linkGroups=false){
     return groups.map(name=>{
       const body=referenceIcon('groups')+'<span>'+escHtml(name)+'</span>';
@@ -352,13 +373,13 @@
    oldToolbar?.remove();
    const material=media||(ex.media&&isHttpUrl(ex.media)?body.querySelector('a.exd-video-btn'):null);
    const inner=document.createElement('div');inner.className='xd-scroll-inner';inner.append(...(material?[material]:[]),...(tree.querySelector('.xd-section')?[tree]:[]));body.replaceChildren(inner);
+   stopDetailLine?.();stopDetailLine=trackSectionLine(tree);
    if(!options.previewExercise)mountCatalogUpdate(screen,inner,ex,catalog,returnScreen,userId);
    body.scrollTop=0;
  }
- // Pointer taps toggle a section only through its two disclosure controls.
  document.addEventListener('click',event=>{
-   const heading=event.target.closest('.exercise-section>summary,.xe-role-heading,.exd-muscle-role>summary');
-   if(heading&&event.detail&&!event.target.closest('.xd-node,summary>svg'))event.preventDefault();
+   if(event.detail&&event.target.closest('.exercise-section>summary')&&
+      !event.target.closest('.xd-node,.xd-heading-title,summary>svg'))event.preventDefault();
  });
- window.ExerciseDetailPage={decisionDialog,currentExecution,decorate,mountRemoval,confirmRemoval,cardIcon,sectionShell,descriptionOrder,fillCardHeader,headerTags,libraryTabs};
+ window.ExerciseDetailPage={trackSectionLine,decisionDialog,currentExecution,decorate,mountRemoval,confirmRemoval,cardIcon,sectionShell,descriptionOrder,fillCardHeader,headerTags,libraryTabs};
 })();

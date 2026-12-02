@@ -1918,7 +1918,7 @@ button[id$="back-btn"] svg { width: 17px; height: 17px; }
   font-size: 14px; font-weight: 600; z-index: 50;
   opacity: 0; visibility: hidden; pointer-events: none;
   transition: transform 0.28s cubic-bezier(.22,.8,.3,1), opacity 0.28s ease, visibility 0s linear 0.28s;
-  display: flex; flex-direction: column; justify-content: center; gap: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
   width: calc(100% - 36px); height: 36px; overflow: hidden; text-align: center;
   touch-action: pan-x; user-select: none; -webkit-user-select: none;
 }
@@ -1937,6 +1937,7 @@ button[id$="back-btn"] svg { width: 17px; height: 17px; }
 .toast[data-kind="success"] { border-color: #4b9473; }
 .notice-details { width: min(420px, calc(100vw - 32px)); max-height: 80dvh; overflow: auto; padding: 22px;
   color: var(--text-primary); background: var(--panel-raised); border: 1px solid var(--border-strong); border-radius: 20px; }
+.notice-details h2, .notice-details p { text-align: center; }
 .notice-details h2 { font-size: 18px; margin: 0 0 14px; }
 .notice-details p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; font-size: 14px; margin-bottom: 20px; }
 .notice-details::backdrop { background: #0009; }
@@ -2416,6 +2417,7 @@ button[id$="back-btn"] svg { width: 17px; height: 17px; }
 .modal.modal-form { align-items: stretch; text-align: left; gap: 14px; }
 .modal.modal-form { overflow-x: hidden; }
 .modal.modal-form.modal-scroll { max-width: min(380px, calc(100vw - 32px)); max-height: 84vh; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+.modal-form:has([data-act="ok"]) > p { text-align: center; }
 .modal-form-actions { display: flex; gap: 8px; margin-top: 6px; }
 .modal-form-actions .btn-chip { flex: 1; justify-content: center; padding: 13px; font-size: 14.5px; }
 
