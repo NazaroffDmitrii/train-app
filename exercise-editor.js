@@ -5,7 +5,7 @@
   const {cardIcon,sectionShell,descriptionOrder,fillCardHeader,headerTags,libraryTabs}=window.ExerciseDetailPage;
   const clone=value=>JSON.parse(JSON.stringify(value)),E=escHtml;
   const icon=cardIcon;
-  const titles={tip:'Дополнительно',media:'Материалы',level:'Тип упражнения',groups:'Группа',muscles:'Рабочие мышцы',movement:'Движения',technique:'Техника выполнения',mistakes:'Типичные ошибки',features:'Особенности',restrictions:'Ограничения'};
+  const titles={name:'Название',tip:'Дополнительно',media:'Материалы',level:'Тип упражнения',groups:'Группа',muscles:'Рабочие мышцы',movement:'Движения',technique:'Техника выполнения',mistakes:'Типичные ошибки',features:'Особенности',restrictions:'Ограничения'};
   const roles=[['target','Основные'],['synergist','Вспомогательные']];
   let draft,baseline,seed,root,form,context=[],contextKey='',dirty=false,pendingNew=false;
   let editorOptions={},editorOwner,editorUser,editorReturn;
@@ -15,6 +15,7 @@
   const visibleRole=m=>m.role==='stabilizer'?'synergist':m.role;
   const variant=()=>contextKey?(draft.variants[contextKey]||={}):null;
   function baseField(kind){
+    if(kind==='name')return draft.name;
     if(kind==='groups')return [draft.cat].filter(Boolean);
     if(kind==='level')return draft.level;
     if(kind==='media'||kind==='tip')return draft.extra[kind];
@@ -22,7 +23,8 @@
   }
   function setField(kind,value){
     if(!contextKey){
-      if(kind==='groups')draft.cat=value[0]||'';
+      if(kind==='name')draft.name=value;
+      else if(kind==='groups')draft.cat=value[0]||'';
       else if(kind==='level')draft.level=value;
       else if(kind==='media'||kind==='tip')draft.extra[kind]=value;
       else draft.base[kind]=value;
@@ -35,7 +37,7 @@
   function resolveDescription(kind){
     const base=baseField(kind);
     if(!contextKey)return {value:base,key:'',conflict:false};
-    const values=ExerciseDescriptions.effectiveValues(executionSnapshot(draft.parameters,context));
+    const values=context;
     const result=ExerciseDescriptions.section(base,draft.variants,values,kind);
     return {...result,key:result.conditions.length?JSON.stringify(result.conditions):''};
   }
@@ -206,8 +208,7 @@
       const update=()=>{const included=!DATA.isHidden(editorUser,draft.id);bookmark.setAttribute('aria-pressed',included);bookmark.setAttribute('aria-label',included?'Убрать из моих':'Добавить в мои');bookmark.innerHTML=exerciseMembershipIcon(included);};
       bookmark.onclick=()=>{if(!validContext())return;toggleExerciseLibrary(draft.id);update();};update();meta.append(bookmark);
     }
-    hero.insertAdjacentHTML('beforeend',executionBadges(executionSnapshot(draft.parameters,context)));
-    fillCardHeader(header,{back,title,name:draft.name,kind:seed?.kind,hero});
+    fillCardHeader(header,{back,title,name:effective('name'),kind:seed?.kind,hero});
     return header;
   }
 
@@ -303,10 +304,12 @@
     form.onsubmit=event=>{event.preventDefault();save();};root.onkeydown=event=>{if(event.target.closest('dialog[open]'))return;if(event.key==='Tab'){const targets=[...root.querySelectorAll('button,input,textarea,select,summary')].filter(el=>!el.disabled&&el.type!=='hidden'&&el.getClientRects().length&&!el.closest('[inert]'));const first=targets[0],last=targets.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}if(event.key==='Escape'&&!document.querySelector('dialog[open]')){event.preventDefault();if(activePanel)activePanel.close();else leaveEditor();}};
   }
   function collect(){
-    if(!form)return;const value=id=>root.querySelector('#'+id)?.value||'';draft.name=root.querySelector('#xe-name').innerText.replace(/\s*\n+\s*/g,' ').trim();
+    if(!form)return;const value=id=>root.querySelector('#'+id)?.value||'';
+    const name=root.querySelector('#xe-name').innerText.replace(/\s*\n+\s*/g,' ').trim();
+    if(name!==effective('name'))setField('name',name);
     if(pendingNew)draft.format='strength';
     for(const [key,id] of [['media','xe-media'],['tip','xe-tip']])if(value(id)!==effective(key))setField(key,value(id));
-    form.querySelectorAll('[data-param-row]').forEach((row,n)=>{draft.parameters[n].name=row.querySelector('[data-param-name]').value;const next=[...row.querySelectorAll('[data-param-value]')].map(input=>input.value);next.forEach((value,j)=>{const old=draft.parameters[n].options[j];if(old&&old!==value){renameCondition(draft.parameters[n].id,old,value);if(draft.parameters[n].defaultValue===old)draft.parameters[n].defaultValue=value;}});draft.parameters[n].options=next;});
+    form.querySelectorAll('[data-param-row]').forEach((row,n)=>{draft.parameters[n].name=row.querySelector('[data-param-name]').value;const next=[...row.querySelectorAll('[data-param-value]')].map(input=>input.value);next.forEach((value,j)=>{const old=draft.parameters[n].options[j];if(old&&old!==value){renameCondition(draft.parameters[n].id,old.trim(),value.trim());if(draft.parameters[n].defaultValue===old)draft.parameters[n].defaultValue=value;}});draft.parameters[n].options=next;});
     const fields={technique:value('xe-technique'),restrictions:value('xe-restrictions'),
       mistakes:[...form.querySelectorAll('[data-entry="mistakes"]')].map((_,i)=>({problem:value('xe-error-'+i),correction:value('xe-fix-'+i)})),
       features:[...form.querySelectorAll('[data-entry="features"]')].map((_,i)=>value('xe-feature-'+i))};
@@ -316,16 +319,12 @@
     }
     context.forEach(v=>{v.name=draft.parameters.find(p=>p.id===v.id)?.name||v.name;});
     form.querySelector('[data-context]').textContent=contextLabel();
-    const hero=root.querySelector('.xd-hero');
-    const badges=hero.querySelectorAll('.execution-badge');
-    if(context.some((v,i)=>badges[i]?.textContent!==v.value)||badges.length!==context.length){
-      badges.forEach(b=>b.remove());hero.insertAdjacentHTML('beforeend',executionBadges(executionSnapshot(draft.parameters,context)));
-    }
+
   }
   function contextLabel(){return context.length?context.map(v=>v.name+' · '+v.value).join(' / '):'Общее описание';}
   function refreshParameters(){form.querySelector('[data-context]').disabled=!draft.parameters.length;root.querySelector('[data-parameter-rows]').innerHTML=paramsHtml();root.querySelector('[data-param-error]').hidden=true;}
   function descriptionBody(kind){
-    if(kind==='technique')return field('Техника выполнения','xe-technique',effective(kind),'Каждый шаг с новой строки',true);
+    if(kind==='technique')return `<div class="xe-field"><textarea class="xe-input" id="xe-technique" rows="1" aria-label="Техника выполнения" placeholder="Каждый шаг с новой строки">${E(effective(kind))}</textarea></div>`;
     if(kind==='restrictions')return field('Ограничения','xe-restrictions',effective(kind),'Укажите ограничения, если они есть',true);
     return kind==='features'?featuresHtml():errorsHtml();
   }
@@ -414,7 +413,9 @@
     function apply(pairs){
       const body=root.querySelector('.xe-body'),previous=body.scrollTop;
       const opened=[...root.querySelectorAll('.exercise-section[open]')].map(el=>el.dataset.kind);
-      context=executionSnapshot(draft.parameters,pairs).executionValues;
+      const next=executionSnapshot(draft.parameters,pairs.map(p=>({...p,value:p.value.trim()}))).executionValues;
+      if(next.length!==pairs.length)return;
+      context=next;
       contextKey=context.length?keyFor(context):'';d.close();render(previous);
       for(const id of opened){
         const el=root.querySelector('[data-kind="'+id+'"]');if(el)el.open=true;
@@ -439,14 +440,18 @@
     }
   }
   function validate(){collect();
-    if(contextKey&&(!draft.cat.trim()||!draft.level.trim())){context=[];contextKey='';render(root.querySelector('.xe-body').scrollTop);}
+    if(contextKey&&(!draft.name.trim()||!draft.cat.trim()||!draft.level.trim())){
+      const error=root.querySelector('[data-general-error]');
+      error.textContent='Для сохранения заполните название, группу и тип в общем описании.';
+      error.hidden=false;return false;
+    }
     let first=null;for(const [key,element] of [['name',root.querySelector('#xe-name')],['cat',form.querySelector('[data-kind=groups]>summary')],['level',form.querySelector('[data-kind=level]>summary')]]){
-      const invalid=!draft[key].trim();element.classList.toggle('xe-invalid',invalid);root.querySelector('[data-'+key+'-error]').hidden=!invalid;
+      const invalid=!(key==='name'?effective('name'):draft[key]).trim();element.classList.toggle('xe-invalid',invalid);root.querySelector('[data-'+key+'-error]').hidden=!invalid;
       if(invalid&&!first)first=element;
     }if(first){first.focus();first.scrollIntoView({block:'center'});return false;}
     const parameterError=validateParameters();if(parameterError){const block=root.querySelector('[data-parameters]');block.open=true;const error=root.querySelector('[data-param-error]');error.hidden=false;error.textContent=parameterError;block.scrollIntoView({block:'center'});return false;}
     const general=root.querySelector('[data-general-error]');general.hidden=true;
-    if(draft.name.length>180){const error=root.querySelector('[data-name-error]');error.textContent='До 180 символов в названии.';error.hidden=false;root.querySelector('#xe-name').focus();return false;}
+    if(effective('name').length>180||Object.values(draft.variants).some(rule=>rule.name?.length>180)){const error=root.querySelector('[data-name-error]');error.textContent='До 180 символов в названии.';error.hidden=false;root.querySelector('#xe-name').focus();return false;}
     if(Object.values(draft.variants).some(rule=>Array.isArray(rule.groups)&&!rule.groups.length)){general.textContent='Выберите группу выполнения или уберите отличие от базовой группы.';general.hidden=false;return false;}
     const conflict=ExerciseDescriptions.conflictingCombination(draft.variants,draft.parameters);
     if(conflict){
@@ -514,7 +519,11 @@
     editorReturn={screen:active,exerciseId:_detailExerciseId,returnScreen:_exdReturnScreen,scope:_exdCatalog?'catalog':'mine'};
     const shown=ex&&active==='exerciseDetail'&&ExerciseDetailPage.currentExecution(ex.id,!!options.catalog,user);
     editorReturn.snapshot=shown||null;
-    seed=ex;pendingNew=!ex;context=ex?(shown||executionForExercise(user,ex)).executionValues:[];contextKey=context.length?keyFor(context):'';draft=ex?fromExercise(ex):newDraft();if(!ex)draft.cat=options.cat||'';
+    seed=ex;pendingNew=!ex;
+    const selection=ex&&(shown||executionForExercise(user,ex));
+    const chosen=selection?.executionValues.length?selection.executionValues:selection?ExerciseDescriptions.effectiveValues(selection):[];
+    context=executionSnapshot(ex?.atlas?.executionParameters,chosen).executionValues;
+    contextKey=context.length?keyFor(context):'';draft=ex?fromExercise(ex):newDraft();if(!ex)draft.cat=options.cat||'';
     baseline=serialized(draft);dirty=false;render();
     const detail=$('screen-exercise-detail'),reader=$('exd-body');
     if(active==='exerciseDetail')for(const row of detail.querySelectorAll('.exercise-section[open],section.exercise-section')){

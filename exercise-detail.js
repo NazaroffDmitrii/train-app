@@ -2,9 +2,9 @@
 
 (() => {
  if(new URLSearchParams(location.search).has("__exercise_design"))return;
-  const paths={history:'M3 12a9 9 0 1 0 3-6L3 9m0-5v5h5m4-2v5l3 2',level:'M4 18h3v-4H4z M10 18h3v-8h-3z M16 18h3V6h-3z',back:'M19 12H5m7-7-7 7 7 7',down:'m6 9 6 6 6-6',plus:'M12 5v14M5 12h14',eye:'M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',groups:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',parameters:'M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6',muscles:'M3 12h4l3-8 4 16 3-8h4',movement:'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',technique:'M9 5h11M9 12h11M9 19h11M3 5h1M3 12h1M3 19h1',mistakes:'m12 3 10 18H2L12 3ZM12 9v5M12 17v1',lock:'M5 10h14v11H5ZM8 10V6a4 4 0 0 1 8 0v4',features:'M9 18h6M9 21h6M8 14a6 6 0 1 1 8 0l-1 3H9l-1-3Z',restrictions:'m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3ZM12 8v5M12 16v1',check:'m5 12 4 4L19 6',link:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2'};
+  const paths={update:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 11v6M12 7v1',history:'M3 12a9 9 0 1 0 3-6L3 9m0-5v5h5m4-2v5l3 2',level:'M4 18h3v-4H4z M10 18h3v-8h-3z M16 18h3V6h-3z',back:'M19 12H5m7-7-7 7 7 7',down:'m6 9 6 6 6-6',plus:'M12 5v14M5 12h14',eye:'M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',groups:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',parameters:'M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6',muscles:'M3 12h4l3-8 4 16 3-8h4',movement:'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',technique:'M9 5h11M9 12h11M9 19h11M3 5h1M3 12h1M3 19h1',mistakes:'m12 3 10 18H2L12 3ZM12 9v5M12 17v1',lock:'M5 10h14v11H5ZM8 10V6a4 4 0 0 1 8 0v4',features:'M9 18h6M9 21h6M8 14a6 6 0 1 1 8 0l-1 3H9l-1-3Z',restrictions:'m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3ZM12 8v5M12 16v1',check:'m5 12 4 4L19 6',link:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2'};
   const cardIcon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.features}"/></svg>`;
-  const sectionNames={parameters:'Параметры выполнения',groups:'Группа',level:'Тип упражнения',movement:'Движения',muscles:'Рабочие мышцы',technique:'Техника выполнения',restrictions:'Ограничения',features:'Особенности',mistakes:'Типичные ошибки',additional:'Дополнительно'};
+  const sectionNames={update:'Обновление в каталоге',parameters:'Параметры выполнения',groups:'Группа',level:'Тип упражнения',movement:'Движения',muscles:'Рабочие мышцы',technique:'Техника выполнения',restrictions:'Ограничения',features:'Особенности',mistakes:'Типичные ошибки',additional:'Дополнительно'};
   const descriptionOrder=['technique','mistakes','restrictions','features','additional'];
   function sectionShell(kind,{content='',editing=false,open=true,count='',contextLabel='',fallback='',attr=''}={}){
     const title=sectionNames[kind]||fallback;
@@ -189,39 +189,31 @@
      DATA.catalogFingerprint({value:local[key]})!==DATA.catalogFingerprint({value:remote[key]}));
    if(!changes.length)return '<p>Поля вашей карточки совпадают с каталогом.</p>';
    const rows=changes.map(key=>`<section><b>${escHtml(fieldLabels[key])}</b><dl><dt>Мои</dt><dd>${escHtml(describeField(key,local[key])||'—')}</dd><dt>Каталог</dt><dd>${escHtml(describeField(key,remote[key])||'—')}</dd></dl></section>`).join('');
-   return `<details class="xd-update-fields"><summary>${baseline?'Что изменилось':'Отличия от моей версии'}</summary>${rows}</details>`;
+   return `<div class="xd-update-fields">${baseline?'':'<p>Отличия от моей версии</p>'}${rows}</div>`;
  }
- function mountCatalogUpdate(screen,inner,ex,catalog,returnScreen,userId){
-   if(!DATA.catalogUpdateAvailable(userId,ex.id)||DATA.isHidden(userId,ex.id))return;
-   const owner=Auth.userId();
-   const info=document.createElement('button');info.type='button';info.className='xd-update-info';
-   info.setAttribute('aria-label','Упражнение в каталоге изменилось');
-   info.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v2"/></svg>';
-   inner.prepend(info);
-   info.onclick=()=>{
-     const mine=DATA.getOwnExercises(userId).find(item=>item.id===ex.id);
-     const source=mine&&DATA.atlasExerciseById(mine.catalogSource?.id);
-     if(!source)return;
-     const fingerprint=DATA.catalogFingerprint(source);
-     const review=catalog?'':'<button type="button" class="xd-review" data-review>Открыть карточку каталога →</button>';
-     const dialog=decisionDialog(screen,'Упражнение в каталоге изменилось',
-       '<button type="button" data-keep>Оставить мою версию</button><button type="button" data-update>Обновить мою версию</button>',
-       catalogComparison(mine,source)+review);
-     const current=()=>owner===Auth.userId()&&userId===DATA.getCurrentUser()&&!Auth.contextChanged()&&_detailExerciseId===ex.id&&screen.classList.contains('active');
-     if(!catalog)dialog.querySelector('[data-review]').onclick=()=>{dialog.close();if(current())openExerciseDetail(source.id,returnScreen,{scope:'catalog'});};
-     const decide=update=>{
-       if(!current()){dialog.close();return;}
-       try{
-         const applied=update?DATA.refreshExerciseFromCatalog(userId,ex.id,fingerprint):DATA.keepExerciseVersion(userId,ex.id,fingerprint);
-         if(applied&&update)_executionDrafts.delete(executionDraftKey(userId,ex.id));
-         dialog.close();
-         openExerciseDetail(ex.id,returnScreen,{scope:catalog&&!update?'catalog':'mine'});
-         if(!applied)showToast('Карточка изменилась. Проверьте обновление ещё раз.');
-       }catch(error){const msg=dialog.querySelector('[role=alert]');msg.textContent=error.message;msg.hidden=false;}
-     };
-     dialog.querySelector('[data-keep]').onclick=()=>decide(false);
-     dialog.querySelector('[data-update]').onclick=()=>decide(true);
-   };
+ function mountCatalogUpdate(screen,tree,ex,returnScreen,userId,options){
+   if(!DATA.catalogUpdateAvailable(userId,ex.id))return;
+   const source=DATA.atlasExerciseById(ex.catalogSource?.id);
+   if(!source)return;
+   const owner=Auth.userId(),fingerprint=DATA.catalogFingerprint(source);
+   const content=catalogComparison(ex,source)+
+     '<button type="button" class="xd-review" data-review>Открыть карточку каталога →</button>'+
+     '<div class="xd-update-actions"><button type="button" data-keep>Оставить мою версию</button><button type="button" data-update>Обновить мою версию</button></div>';
+   tree.insertAdjacentHTML('afterbegin',sectionShell('update',{open:false,content}));
+   const section=tree.firstElementChild;
+   const current=()=>owner===Auth.userId()&&userId===DATA.getCurrentUser()&&!Auth.contextChanged()&&_detailExerciseId===ex.id&&!_exdCatalog&&screen.classList.contains('active')&&section.isConnected;
+   section.querySelector('[data-review]').onclick=()=>{if(current())openExerciseDetail(source.id,returnScreen,{scope:'catalog'});};
+   function decide(update){
+     if(!current())return;
+     try{
+       const applied=update?DATA.refreshExerciseFromCatalog(userId,ex.id,fingerprint):DATA.keepExerciseVersion(userId,ex.id,fingerprint);
+       if(applied&&update)_executionDrafts.delete(executionDraftKey(userId,ex.id));
+       openExerciseDetail(ex.id,returnScreen,{...options,executionSnapshot:applied&&update?undefined:options.executionSnapshot,scope:'mine'});
+       if(!applied)showToast('Карточка изменилась. Проверьте обновление ещё раз.');
+     }catch(error){showToast(error.message,5000,{kind:'error'});}
+   }
+   section.querySelector('[data-keep]').onclick=()=>decide(false);
+   section.querySelector('[data-update]').onclick=()=>decide(true);
  }
  function decorate(ex,returnScreen,options,snapshot,resolved){
    const screen=$('screen-exercise-detail'),body=$('exd-body'),catalog=_exdCatalog,a=ex.atlas||{},userId=DATA.getCurrentUser();
@@ -281,7 +273,7 @@
      card.querySelectorAll('.exd-muscle-role-name').forEach(label=>{if(label.textContent.trim()==='Целевые')label.textContent='Основные';else if(label.textContent.trim()==='Синергисты')label.textContent='Вспомогательные';});
      card.querySelectorAll('.exd-chip').forEach(button=>{
        const text=button.textContent,parts=text.split(' · ');
-       button.innerHTML=`<span>${escHtml(parts[0])}</span>${parts.length>1?`<small>${escHtml(parts.slice(1).join(' · '))}</small>`:''}`;
+       button.innerHTML=`<span>${escHtml(parts[0])}</span>${parts.length>1?`<small>${escHtml(parts.slice(1).join(' · '))}</small>`:''}${chevron}`;
      });
      card.querySelectorAll('.exd-muscle-role').forEach(row=>{
        const role=document.createElement('details'),heading=document.createElement('summary');
@@ -355,7 +347,6 @@
    if(catalog&&!options.previewExercise)hero.firstChild.innerHTML='<button type="button" class="xd-membership"></button>';
    const meta=hero.querySelector('.xd-hero-meta');
    meta.insertAdjacentHTML('afterbegin','<span class="header-fields">'+headerTags(resolved.sections.groups.value,resolved.sections.level.value,!options.previewExercise)+'</span>');
-   if(snapshot.executionValues.length)hero.insertAdjacentHTML('beforeend',executionBadges(snapshot));
    if(options.previewExercise){
      const note=document.createElement('p');note.className='ex-form-hint';
      note.textContent='В выборе упражнений · '+resolved.sections.groups.value.join(' / ')+' · '+ex.name+
@@ -369,12 +360,12 @@
    let header=screen.querySelector('.card-header');
    if(!header){header=document.createElement('header');screen.prepend(header);}
    title.className='card-title';title.setAttribute('role','heading');title.setAttribute('aria-level','1');
-   fillCardHeader(header,{back,action,title,name:ex.name,kind:ex.kind,hero,extra});
+   fillCardHeader(header,{back,action,title,name:resolved.exercise.name,kind:ex.kind,hero,extra});
    oldToolbar?.remove();
    const material=media||(ex.media&&isHttpUrl(ex.media)?body.querySelector('a.exd-video-btn'):null);
+   if(!catalog&&!options.previewExercise)mountCatalogUpdate(screen,tree,ex,returnScreen,userId,options);
    const inner=document.createElement('div');inner.className='xd-scroll-inner';inner.append(...(material?[material]:[]),...(tree.querySelector('.xd-section')?[tree]:[]));body.replaceChildren(inner);
    stopDetailLine?.();stopDetailLine=trackSectionLine(tree);
-   if(!options.previewExercise)mountCatalogUpdate(screen,inner,ex,catalog,returnScreen,userId);
    body.scrollTop=0;
  }
  document.addEventListener('click',event=>{

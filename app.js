@@ -16,7 +16,8 @@ function normalizeExecutionParameters(input) {
     const options = [...new Set(p.options.filter(v => typeof v === 'string').map(v => v.trim().slice(0, 80)).filter(Boolean))].slice(0, 20);
     if (!name || !options.length || ids.has(id)) return [];
     ids.add(id);
-    return [{id, name, options,...(options.includes(p.defaultValue)?{defaultValue:p.defaultValue}:{})}];
+    const defaultValue=typeof p.defaultValue==='string'?p.defaultValue.trim():'';
+    return [{id,name,options,...(options.includes(defaultValue)?{defaultValue}:{})}];
   }).slice(0, 12);
 }
 function executionSnapshot(parameters, values = []) {
@@ -32,16 +33,16 @@ function copyExecutionSnapshot(source) {
 }
 const ExerciseDescriptions = (() => {
  const clone=value=>JSON.parse(JSON.stringify(value));
- const kinds=['level','tip','media','groups','movement','muscles','technique','mistakes','features','restrictions'];
+ const kinds=['name','level','tip','media','groups','movement','muscles','technique','mistakes','features','restrictions'];
  function base(ex){
   const a=ex.atlas||{},roles=[['target','agonists'],['synergist','synergists'],['stabilizer','stabilizers']];
-  return {level:a.level||'',tip:ex.tip||'',media:ex.media||'',groups:[ex.cat].filter(Boolean),movement:clone(a.categories||[]),muscles:roles.flatMap(([role,legacy])=>(a[role]||splitMuscles(ex.muscles?.[legacy]).map(text=>{const m=text.match(/^(.*?)\s*\(([^)]+)\)$/);return {muscle:m?m[1].trim():text,bundle:m?m[2]:''};})).map(m=>({...clone(m),role,bundles:Array.isArray(m.bundles)?m.bundles:m.bundle?[m.bundle]:[]}))),technique:a.technique||(ex.steps||[]).join('\n'),mistakes:Array.isArray(a.mistakeDetails)?clone(a.mistakeDetails):(a.mistakes||[]).map(text=>{const parts=String(text).split(/Исправление:\s*/);return {problem:parts.shift().trim(),correction:parts.join('Исправление: ').trim()};}),features:Array.isArray(a.features)?clone(a.features):[a.differences,a.extra].filter(Boolean),restrictions:a.contraindications||''};
+  return {name:ex.name||'',level:a.level||'',tip:ex.tip||'',media:ex.media||'',groups:[ex.cat].filter(Boolean),movement:clone(a.categories||[]),muscles:roles.flatMap(([role,legacy])=>(a[role]||splitMuscles(ex.muscles?.[legacy]).map(text=>{const m=text.match(/^(.*?)\s*\(([^)]+)\)$/);return {muscle:m?m[1].trim():text,bundle:m?m[2]:''};})).map(m=>({...clone(m),role,bundles:Array.isArray(m.bundles)?m.bundles:m.bundle?[m.bundle]:[]}))),technique:a.technique||(ex.steps||[]).join('\n'),mistakes:Array.isArray(a.mistakeDetails)?clone(a.mistakeDetails):(a.mistakes||[]).map(text=>{const parts=String(text).split(/Исправление:\s*/);return {problem:parts.shift().trim(),correction:parts.join('Исправление: ').trim()};}),features:Array.isArray(a.features)?clone(a.features):[a.differences,a.extra].filter(Boolean),restrictions:a.contraindications||''};
  }
  function variants(ex){
   const result={},defs=normalizeExecutionParameters(ex.atlas?.executionParameters);
   for(const [key,description] of Object.entries(ex.atlas?.executionDescriptions?.variants||{})){
    try{const pairs=JSON.parse(key);if(!Array.isArray(pairs)||!pairs.length||pairs.some(pair=>!Array.isArray(pair)||pair.length!==2||!defs.some(p=>p.id===pair[0]&&p.options.includes(pair[1]))))continue;
-    const clean={};for(const kind of kinds)if(Object.hasOwn(description,kind)&&((['technique','restrictions','level','tip','media'].includes(kind)&&typeof description[kind]==='string')||(!['technique','restrictions','level','tip','media'].includes(kind)&&Array.isArray(description[kind]))))clean[kind]=clone(description[kind]);
+    const clean={};for(const kind of kinds)if(Object.hasOwn(description,kind)&&((['name','technique','restrictions','level','tip','media'].includes(kind)&&typeof description[kind]==='string')||(!['name','technique','restrictions','level','tip','media'].includes(kind)&&Array.isArray(description[kind]))))clean[kind]=clone(description[kind]);
     if(Array.isArray(description.sources))clean.sources=description.sources.filter(id=>typeof id==='string'&&id!==ex.id);
     if(Array.isArray(description.preferredGroups))clean.preferredGroups=description.preferredGroups.filter(name=>typeof name==='string');
     result[key]=clean;
@@ -104,7 +105,7 @@ const ExerciseDescriptions = (() => {
  function resolve(ex,snapshot){
   const common=base(ex),rules=variants(ex),values=effectiveValues(snapshot),sections={};
   for(const kind of kinds)sections[kind]=section(common[kind],rules,values,kind);
-  const out=clone(ex),a=out.atlas||={};a.level=sections.level.value;out.tip=sections.tip.value;out.media=sections.media.value;out.cat=sections.groups.value[0]||ex.cat;out.groups=sections.groups.value;a.categories=sections.movement.value.filter(name=>typeof name==='string'&&name.trim());
+  const out=clone(ex),a=out.atlas||={};out.name=sections.name.value||ex.name;a.level=sections.level.value;out.tip=sections.tip.value;out.media=sections.media.value;out.cat=sections.groups.value[0]||ex.cat;out.groups=sections.groups.value;a.categories=sections.movement.value.filter(name=>typeof name==='string'&&name.trim());
   for(const role of ['target','synergist','stabilizer'])a[role]=sections.muscles.value.filter(m=>m.role===role&&m.muscle?.trim()).map(({role,...m})=>({...m,bundle:m.bundles?.length?m.bundles.join(' · '):m.bundle||''}));
   out.muscles={...(out.muscles||{}),...Object.fromEntries([['target','agonists'],['synergist','synergists'],['stabilizer','stabilizers']].map(([role,key])=>[key,a[role].map(m=>m.muscle+(m.bundle?' ('+m.bundle+')':'')).join(', ')]))};
   a.technique=sections.technique.value;out.steps=a.technique.split('\n').map(v=>v.trim()).filter(Boolean);
@@ -2654,6 +2655,26 @@ const toastEl = $("toast");
 let toastTimer = null;
 let toastSwipe = null;
 let toastIgnoreClickUntil = 0;
+// Keep the banner above the page and the active modal's blurred backdrop.
+function presentToast(){
+  if(toastEl.showPopover){
+    const modal=[...document.querySelectorAll('dialog:modal')].at(-1);
+    const host=modal||document.body;
+    if(toastEl.parentElement!==host){
+      host.append(toastEl);
+      if(modal)modal.addEventListener('close',()=>{
+        if(toastEl.parentElement!==modal)return;
+        document.body.append(toastEl);
+        if(toastEl.classList.contains('show'))presentToast();
+      },{once:true});
+    }
+    if(!toastEl.matches(':popover-open'))toastEl.showPopover();
+  }
+  toastEl.classList.add('show');
+}
+toastEl.addEventListener('transitionend',event=>{
+  if(event.target===toastEl&&event.propertyName==='visibility'&&!toastEl.classList.contains('show'))toastEl.hidePopover?.();
+});
 function dismissToast() {
   clearTimeout(toastTimer);
   if (toastSwipe?.dragging) toastIgnoreClickUntil = Date.now() + 500;
@@ -2746,11 +2767,11 @@ function showToast(msg, durationMs = 2200, { detail, kind = 'info' } = {}) {
   if (expandable) {
     text.type = 'button';
     text.setAttribute('aria-label', msg + '. Открыть подробности');
-    text.addEventListener('click', () => openNoticeDetails(detail ? msg : 'Уведомление', detail || msg));
+    text.addEventListener('click', () => {dismissToast();openNoticeDetails(detail ? msg : 'Уведомление', detail || msg);});
   }
   toastEl.append(text);
   addToastClose();
-  toastEl.classList.add("show");
+  presentToast();
   toastTimer = setTimeout(dismissToast, toastLifetime(durationMs));
 }
 
@@ -2883,7 +2904,8 @@ function showActionToast(msg, actionLabel, onAction, duration = 5000) {
   });
   toastEl.append(text, btn);
   addToastClose();
-  toastEl.classList.add("show", "actionable");
+  toastEl.classList.add("actionable");
+  presentToast();
   toastTimer = setTimeout(dismissToast, toastLifetime(duration));
 }
 // Для откатываемых удалений.

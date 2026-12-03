@@ -804,11 +804,13 @@ button.nav-disc::after,.xe .card-toolbar :is(.card-back,.card-action)::after {co
 .xd-remove-sheet h2 {text-align:center;font-size:18px;line-height:1.35;outline:none;}
 .xd-sheet .xd-remove-actions>button {min-width:0;min-height:44px;margin:0;padding:9px;line-height:1.3;text-align:center;justify-content:center;}
 .xd-remove-actions>button:first-child {color:var(--text-primary);background:var(--xd-inner,var(--panel-raised));}
-.xd-update-info {display:grid;place-items:center;margin:0 0 6px auto;width:32px;height:32px;padding:5px;border:0;border-radius:50%;background:var(--xd-inner);color:var(--xd-accent);}
-.xd-update-info svg {width:20px;height:20px;}
+#exd-body .exd-chip>svg:last-child {margin-left:auto;width:13px;height:13px;color:var(--xd-accent);opacity:1;}
 .xd-update-fields {font-size:13px;line-height:1.4;}
-.xd-update-fields summary,.xd-sheet .xd-review {color:var(--xd-accent);cursor:pointer;}
-.xd-sheet .xd-review {text-align:left;padding:8px 0;background:transparent;}
+.xd-section .xd-review {color:var(--xd-accent);cursor:pointer;}
+.xd-section .xd-review {display:block;padding:9px 0;margin:6px 0;border:0;background:transparent;font:inherit;font-size:13px;}
+.xd-update-actions {display:flex;flex-wrap:wrap;gap:6px;}
+.xd-update-actions button {flex:1 1 110px;min-height:38px;padding:6px 10px;border:1px solid var(--xd-border);border-radius:10px;background:var(--xd-inner);color:inherit;font:inherit;font-size:12px;}
+.xd-update-actions [data-update] {background:var(--xd-accent);color:var(--xd-page);}
 .xd-update-fields section {margin-top:12px;}
 .xd-update-fields dl {display:grid;grid-template-columns:auto 1fr;gap:4px 8px;margin:5px 0;}
 .xd-update-fields dt {color:var(--xd-muted);}
@@ -819,4 +821,4 @@ html:not(.keyboard-navigation) :is(input,textarea,[contenteditable]):focus {outl
 .xe [data-parameters] [data-context] {display:block;max-width:100%;border:0;background:transparent;color:var(--xe-accent);padding:3px 0;font-family:inherit;font-size:12px;font-weight:500;line-height:1.4;text-align:left;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px;}
 .xe [data-parameters] [data-context]:disabled {color:var(--xe-muted);opacity:1;text-decoration:none;pointer-events:none;}
 .xe [data-parameter-rows]>.add-control:only-child {width:100%;}
-.xd-remove-sheet>p,.xd-remove-sheet .xd-review,.xd-update-fields>summary {text-align:center;}
+.xd-remove-sheet>p {text-align:center;}
