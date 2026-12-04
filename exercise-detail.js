@@ -2,15 +2,15 @@
 
 (() => {
  if(new URLSearchParams(location.search).has("__exercise_design"))return;
-  const paths={update:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 11v6M12 7v1',history:'M3 12a9 9 0 1 0 3-6L3 9m0-5v5h5m4-2v5l3 2',level:'M4 18h3v-4H4z M10 18h3v-8h-3z M16 18h3V6h-3z',back:'M19 12H5m7-7-7 7 7 7',down:'m6 9 6 6 6-6',plus:'M12 5v14M5 12h14',eye:'M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',groups:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',parameters:'M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6',muscles:'M3 12h4l3-8 4 16 3-8h4',movement:'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',technique:'M9 5h11M9 12h11M9 19h11M3 5h1M3 12h1M3 19h1',mistakes:'m12 3 10 18H2L12 3ZM12 9v5M12 17v1',lock:'M5 10h14v11H5ZM8 10V6a4 4 0 0 1 8 0v4',features:'M9 18h6M9 21h6M8 14a6 6 0 1 1 8 0l-1 3H9l-1-3Z',restrictions:'m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3ZM12 8v5M12 16v1',check:'m5 12 4 4L19 6',link:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2'};
+  const paths={pencil:'m15 5 4 4M4 20l4-1L21 6l-4-4L4 15z',update:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 11v6M12 7v1',history:'M3 12a9 9 0 1 0 3-6L3 9m0-5v5h5m4-2v5l3 2',level:'M4 18h3v-4H4z M10 18h3v-8h-3z M16 18h3V6h-3z',back:'M19 12H5m7-7-7 7 7 7',down:'m6 9 6 6 6-6',plus:'M12 5v14M5 12h14',eye:'M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',groups:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',parameters:'M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6',muscles:'M3 12h4l3-8 4 16 3-8h4',movement:'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',technique:'M9 5h11M9 12h11M9 19h11M3 5h1M3 12h1M3 19h1',mistakes:'m12 3 10 18H2L12 3ZM12 9v5M12 17v1',lock:'M5 10h14v11H5ZM8 10V6a4 4 0 0 1 8 0v4',features:'M9 18h6M9 21h6M8 14a6 6 0 1 1 8 0l-1 3H9l-1-3Z',restrictions:'m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3ZM12 8v5M12 16v1',check:'m5 12 4 4L19 6',link:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2'};
   const cardIcon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.features}"/></svg>`;
   const sectionNames={update:'Обновление в каталоге',parameters:'Параметры выполнения',groups:'Группа',level:'Тип упражнения',movement:'Движения',muscles:'Рабочие мышцы',technique:'Техника выполнения',restrictions:'Ограничения',features:'Особенности',mistakes:'Типичные ошибки',additional:'Дополнительно'};
   const descriptionOrder=['technique','mistakes','restrictions','features','additional'];
-  function sectionShell(kind,{content='',editing=false,open=true,count='',contextLabel='',fallback='',attr=''}={}){
+  function sectionShell(kind,{content='',editing=false,open=true,count='',selection=[],fallback='',attr=''}={}){
     const title=sectionNames[kind]||fallback;
-    const contextButton=contextLabel?`<button type="button" data-context aria-label="Выбрать выполнение: ${escHtml(contextLabel)}" aria-controls="xe-context-options" aria-expanded="false"><span>${escHtml(contextLabel)}</span>${cardIcon('down')}</button>`:'';
+    const tag=kind==='parameters'?`<span class="parameter-tags">${parameterTags(selection)}</span>`:'';
     return `<details class="xd-section exercise-section" data-section-kind="${kind}" ${editing?'data-kind="'+kind+'"':''} ${open?'open':''} ${attr}>
-      <summary class="xd-section-heading"><span class="xd-node" aria-hidden="true">${cardIcon(kind)}</span><span class="xd-heading-title">${escHtml(title)}</span>${contextButton?'':editing?`<span class="xe-summary-count" data-count="${kind}">${escHtml(count)}</span>`:'<span class="xd-section-parameters" hidden></span>'}${cardIcon('down')}${contextButton}</summary>
+      <summary class="xd-section-heading"><span class="xd-node" aria-hidden="true">${cardIcon(kind)}</span><span class="xd-heading-title">${escHtml(title)}</span>${tag?'':editing?`<span class="xe-summary-count" data-count="${kind}">${escHtml(count)}</span>`:'<span class="xd-section-parameters" hidden></span>'}${cardIcon('down')}${tag}</summary>
       <div class="xd-content${editing?' xe-disclosure-body':''}">${content}</div></details>`;
   }
   function trackSectionLine(tree){
@@ -79,8 +79,8 @@
    header.querySelector('.source-note')?.remove();
    const note=document.createElement('p');note.className='source-note';note.textContent=text;note.setAttribute('role','status');header.append(note);
  };
- function wrap(title,nodes,kind,index){
-   const template=document.createElement('template');template.innerHTML=sectionShell(kind,{fallback:title});
+ function wrap(title,nodes,kind,index,selection){
+   const template=document.createElement('template');template.innerHTML=sectionShell(kind,{fallback:title,selection});
    const section=template.content.firstElementChild;
    const content=section.querySelector('.xd-content');content.id='xd-section-'+index;content.append(...nodes);
    return section;
@@ -95,15 +95,47 @@
    track.onkeydown=event=>{if(['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();const index=Math.max(0,Math.min(slides.length-1,controller.currentIndex()+(event.key==='ArrowRight'?1:-1)));track.scrollTo({left:templateCarouselTargets(track)[index],behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}};
    const cleanup=new MutationObserver(()=>{if(!content.isConnected){controller.destroy();cleanup.disconnect();}});cleanup.observe($('screen-exercise-detail'),{childList:true,subtree:true});
  }
- function parameters(ex,catalog,returnScreen,options){
-   const host=document.createElement('div'),current=options.executionSnapshot||executionForExercise(DATA.getCurrentUser(),ex);
-   host.innerHTML=executionControlsHtml(current,ex.id);
-   wireExecutionControls(host,()=>current,value=>{
-    if(options.onExecutionChange){options.onExecutionChange(value);return;}
-    if(_constructorCatalog?.selectedId===ex.id)_constructorCatalog.selectedSnapshot=value;
-    _executionDrafts.set(executionDraftKey(DATA.getCurrentUser(),ex.id),value);
-    const body=$('exd-body'),scroll=body.scrollTop;openExerciseDetail(ex.id,returnScreen,{...options,executionSnapshot:value,scope:catalog?'catalog':'mine'});body.scrollTop=scroll;
-   });return host;
+ function parameterTags(values){
+   const labels=values.length?values.map(v=>v.name+' · '+v.value):['Базовое выполнение'];
+   return labels.map(label=>`<span>${escHtml(label)}</span>`).join('');
+ }
+ function parameterControls(definitions,values,{editor=false,fields=null,selectable=()=>true}={}){
+   const editing=fields!==null;
+   const toggle=editor?`<button type="button" data-edit-parameters aria-pressed="${editing}" aria-label="${editing?'Завершить редактирование вариантов':'Редактировать варианты выполнения'}">${cardIcon(editing?'check':'pencil')}</button>`:'';
+   const choices=editing?fields:definitions.map(p=>{
+     const buttons=p.options.map((value,j)=>{
+       if(!value.trim()||!selectable(p,j))return '';
+       const selected=values.some(v=>v.id===p.id&&v.value===value.trim());
+       return `<button type="button" data-parameter="${escHtml(p.id)}" data-value="${escHtml(value.trim())}" aria-pressed="${selected}" ${p.name.trim()?'':'disabled'}>${escHtml(value)}</button>`;
+     }).join('');
+     return `<div class="parameter-group" role="group" aria-label="${escHtml(p.name||'Название')}"><div class="parameter-title">${escHtml(p.name||'Название')}</div><div class="parameter-options">${buttons}</div></div>`;
+   }).join('');
+   return `<div class="parameter-toolbar"><button type="button" data-base aria-pressed="${!values.length}">Базовое выполнение</button>${toggle}</div>${choices}`;
+ }
+ function parameters(ex,catalog,returnScreen,options,current){
+   const host=document.createElement('div');
+   host.className='card-parameters';
+   host.innerHTML=parameterControls(current.executionParameters||[],current.executionValues||[]);
+   function apply(value){
+     if(options.onExecutionChange){options.onExecutionChange(value);return;}
+     if(_constructorCatalog?.selectedId===ex.id)_constructorCatalog.selectedSnapshot=value;
+     _executionDrafts.set(executionDraftKey(DATA.getCurrentUser(),ex.id),value);
+     const body=$('exd-body'),scroll=body.scrollTop;
+     const sections=new Map([...body.querySelectorAll('details.exercise-section')].map(row=>[row.dataset.sectionKind,row.open]));
+     const focused=host.contains(document.activeElement)?document.activeElement:null;
+     openExerciseDetail(ex.id,returnScreen,{...options,executionSnapshot:value,scope:catalog?'catalog':'mine'});
+     for(const row of body.querySelectorAll('details.exercise-section')){
+       if(sections.has(row.dataset.sectionKind))row.open=sections.get(row.dataset.sectionKind);
+     }
+     if(focused){
+       const next=focused.hasAttribute('data-base')?body.querySelector('[data-base]'):[...body.querySelectorAll('[data-parameter]')].find(b=>b.dataset.parameter===focused.dataset.parameter&&b.dataset.value===focused.dataset.value);
+       next?.focus({preventScroll:true});
+     }
+     body.scrollTop=scroll;
+   }
+   host.querySelector('[data-base]').onclick=()=>apply(executionSnapshot(current.executionParameters));
+   wireExecutionControls(host,()=>current,apply);
+   return host;
  }
  function removalLabel(ex,catalog){
    if(catalog)return 'Удалить из каталога';
@@ -249,8 +281,7 @@
     if(relation.changed)section.querySelector('.xd-content')?.classList.add('xd-dependent-fragment');
     if(relation.conflict){const note=document.createElement('p');note.className='ex-form-hint';note.textContent='Для этого сочетания показано общее описание: отличия требуют уточнения.';section.querySelector('.xd-content')?.prepend(note);}
    });
-   const parameterNodes=snapshot.executionParameters.length?[parameters(ex,catalog,returnScreen,options)]:[];
-   if (parameterNodes.length) tree.append(wrap('Параметры выполнения',parameterNodes,'parameters',index++));
+   tree.append(wrap('Параметры выполнения',[parameters(ex,catalog,returnScreen,options,snapshot)],'parameters',index++,snapshot.executionValues||[]));
    tree.append(execution);
    const moves=exerciseMovements(resolved.exercise);
    if(moves.length){const links=document.createElement('div');links.innerHTML=moves.map(name=>`<button class="xd-movement-link" type="button" data-reference-kind="movement" data-reference-name="${escHtml(name)}"><span>${escHtml(name)}</span>${chevron}</button>`).join('');execution.append(wrap('Движения',[links],'movement',index++));}
@@ -373,5 +404,5 @@
    if(event.detail&&event.target.closest('.exercise-section>summary')&&
       !event.target.closest('.xd-node,.xd-heading-title,summary>svg'))event.preventDefault();
  });
- window.ExerciseDetailPage={trackSectionLine,decisionDialog,currentExecution,decorate,mountRemoval,confirmRemoval,cardIcon,sectionShell,descriptionOrder,fillCardHeader,headerTags,libraryTabs};
+ window.ExerciseDetailPage={parameterTags,parameterControls,trackSectionLine,decisionDialog,currentExecution,decorate,mountRemoval,confirmRemoval,cardIcon,sectionShell,descriptionOrder,fillCardHeader,headerTags,libraryTabs};
 })();

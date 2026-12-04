@@ -818,40 +818,46 @@ button.nav-disc::after,.xe .card-toolbar :is(.card-back,.card-action)::after {co
 
 html:not(.keyboard-navigation) :is(input,textarea,[contenteditable]):focus {outline:none;}
 
-/* The selector shares an edge with its expanding list. The section arrow
-   stays in the heading row, independently of the current execution. */
-.xe [data-parameters] {--parameter-height:34px}
-.xe [data-parameters]>summary {display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:6px;padding-bottom:0}
-.xe [data-context] {grid-column:1/-1;display:flex;align-items:center;gap:8px;width:100%;height:var(--parameter-height);padding:0 10px;border:1px solid var(--xe-border);border-radius:10px;background:var(--xe-card);color:var(--xe-accent);text-align:left;font-family:inherit;font-size:12px;font-weight:700;line-height:1.4}
-.xe [data-context]>span {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.xe [data-context]>svg {width:12px;height:12px;flex:none}
-.xe [data-context][aria-expanded=true] {border-radius:10px 10px 0 0}
-.xe [data-context][aria-expanded=true]>svg {transform:rotate(180deg)}
-.xe [data-context]:disabled {color:var(--xe-muted);border-color:transparent;background:transparent;padding-inline:0;opacity:1;cursor:default}
-.xe [data-context]:disabled>svg {display:none}
-.xe .context-reveal {display:grid;grid-template-rows:1fr;transition:grid-template-rows .18s ease}
-.xe .context-reveal[inert] {grid-template-rows:0fr}
-.xe .context-clip {min-height:0;overflow:hidden}
-.xe .context-reveal .context-choices {padding:10px;border:1px solid var(--xe-border);border-top:0;border-radius:0 0 10px 10px;background:var(--xe-card);gap:10px}
-.xe .context-choices .execution-options>button,.xe .context-choices [data-base],.xe .context-choices [data-combo-apply] {height:var(--parameter-height);min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(prefers-reduced-motion:reduce){.xe .context-reveal {transition:none}}
-.xe [data-parameter-rows] {display:grid;gap:14px;margin-top:14px}
-.xe [data-parameter-rows][hidden] {display:none}
-.xe [data-parameters]:not([open]) [data-context] {height:auto;min-height:24px;background:transparent;border:0;padding:0}
-.xe [data-parameters]:not([open]) [data-context]>span {white-space:normal;overflow-wrap:anywhere}
-.xe [data-parameters]:not([open]) [data-context]>span::before {content:"Редактируется · ";color:var(--xe-muted);font-weight:500}
-.xe [data-parameter-rows] .xe-param-row {min-width:0;border:0;padding:0}
-.xe .parameter-name,.xe .parameter-cell {display:flex;align-items:center;min-width:0;height:var(--parameter-height);border:1px solid var(--xe-border);border-radius:10px;box-sizing:border-box}
-.xe .parameter-name {background:var(--xe-card)}
-.xe .parameter-name input.xe-input,.xe .parameter-field input.xe-input {flex:1;min-width:0;width:100%;height:100%;min-height:0;padding:0 9px;border:0;border-radius:inherit;background:transparent;outline:0;box-shadow:none;text-align:left;font-family:inherit}
-.xe .parameter-name input.xe-input {font-size:13px}
+/* Shared execution selector in the exercise card and its editor. */
+[data-section-kind=parameters] {--parameter-height:34px;--parameter-font:14px}
+[data-section-kind=parameters]>summary {display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:5px}
+.parameter-tags {grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}
+.parameter-tags>span {max-width:100%;padding:3px 8px;border-radius:7px;background:color-mix(in srgb,var(--xd-accent) 12%,var(--xd-card));font-size:13px;font-weight:600;overflow-wrap:anywhere}
+[data-section-kind=parameters][open]>summary .parameter-tags {display:none}
+#exd-body [data-section-kind=parameters]>.xd-content {padding:0;border:0;background:none;box-shadow:none}
+.card-parameters {display:grid;gap:9px;min-width:0;font:500 var(--parameter-font)/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.card-parameters .parameter-toolbar,.card-parameters .parameter-options {display:flex;align-items:center;gap:6px}
+.card-parameters .parameter-options {flex-wrap:wrap}
+.card-parameters .parameter-toolbar button,.card-parameters .parameter-options button {
+ box-sizing:border-box;flex:1 1 auto;min-width:0;max-width:100%;height:var(--parameter-height);margin:0;padding:0 8px;
+ border:1px solid var(--xd-border);border-radius:10px;background:var(--xd-card);color:inherit;font:inherit;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.card-parameters .parameter-toolbar [data-edit-parameters] {display:grid;place-items:center;flex:0 0 var(--parameter-height);padding:0}
+.card-parameters [data-edit-parameters] svg {width:15px;height:15px}
+.card-parameters .parameter-toolbar button[aria-pressed=true],.card-parameters .parameter-options button[aria-pressed=true] {border-color:var(--xd-accent);color:var(--xd-accent)}
+.card-parameters .parameter-options button[aria-pressed=true] {background:color-mix(in srgb,var(--xd-accent) 10%,var(--xd-card))}
+.card-parameters .parameter-group,.xe [data-parameter-rows] .xe-param-row {
+ min-width:0;padding:8px 10px 10px;border:0;border-radius:13px;background:var(--xd-card);
+}
+.card-parameters .parameter-title,.xe .parameter-name {
+ display:grid;align-items:center;box-sizing:border-box;height:var(--parameter-height);margin:0 0 8px;
+ padding:0 0 4px;border:0;border-bottom:1px solid var(--xd-border);border-radius:0;background:transparent;text-align:center;font-weight:650;
+}
+.card-parameters .parameter-title {display:block;align-content:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xe .parameter-name {grid-template-columns:30px minmax(0,1fr) 30px}
+.xe .parameter-name input.xe-input {grid-column:2;text-align:center;font-weight:650}
+.xe .parameter-cell {display:flex;align-items:center;min-width:0;height:var(--parameter-height);border:1px solid var(--xe-border);border-radius:10px;box-sizing:border-box}
+.xe .parameter-name input.xe-input,.xe .parameter-field input.xe-input {
+ min-width:0;width:100%;height:100%;min-height:0;padding:0;border:0;background:transparent;outline:0;box-shadow:none;font-family:inherit;font-size:var(--parameter-font);
+}
+.xe .card-parameters .add-control {font-size:var(--parameter-font)}
+@media(max-width:600px){[data-section-kind=parameters] {--parameter-font:16px}}
 .xe .parameter-cells,.xe .parameter-last {display:flex;align-items:center;gap:6px}
 .xe .parameter-cells {flex-wrap:wrap}
 .xe .parameter-cell,.xe .parameter-last {flex:1 1 auto;min-width:0;max-width:100%}
-.xe .parameter-field {position:relative;flex:1 1 auto;min-width:0;height:100%;font:500 12px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.xe .parameter-field {position:relative;flex:1 1 auto;min-width:0;height:100%;font:inherit}
 .xe .parameter-field::before {content:attr(data-text);display:block;visibility:hidden;white-space:pre;padding:0 7px 0 9px}
-/* Mobile fields use 16px to avoid zoom. Their text measure must match. */
-@media(max-width:600px){.xe .parameter-field {font-size:16px}}
 .xe .parameter-field input.xe-input {box-sizing:border-box;position:absolute;inset:0;padding:0 5px 0 9px;font:inherit}
 .xe .parameter-remove {display:grid;place-items:center;flex:0 0 30px;height:100%;padding:0;border:0;background:transparent;color:var(--xe-muted)}
 .xe .parameter-remove::before,.xe .parameter-remove::after {content:"";grid-area:1/1;width:12px;height:1.5px;border-radius:1px;background:currentColor;transform:rotate(45deg)}

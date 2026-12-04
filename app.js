@@ -102,8 +102,8 @@ const ExerciseDescriptions = (() => {
   }
   return null;
  }
- function resolve(ex,snapshot){
-  const common=base(ex),rules=variants(ex),values=effectiveValues(snapshot),sections={};
+ function resolve(ex,snapshot,values=effectiveValues(snapshot)){
+  const common=base(ex),rules=variants(ex),sections={};
   for(const kind of kinds)sections[kind]=section(common[kind],rules,values,kind);
   const out=clone(ex),a=out.atlas||={};out.name=sections.name.value||ex.name;a.level=sections.level.value;out.tip=sections.tip.value;out.media=sections.media.value;out.cat=sections.groups.value[0]||ex.cat;out.groups=sections.groups.value;a.categories=sections.movement.value.filter(name=>typeof name==='string'&&name.trim());
   for(const role of ['target','synergist','stabilizer'])a[role]=sections.muscles.value.filter(m=>m.role===role&&m.muscle?.trim()).map(({role,...m})=>({...m,bundle:m.bundles?.length?m.bundles.join(' · '):m.bundle||''}));
@@ -5258,7 +5258,8 @@ function renderExerciseList() {
     if (nameEl) nameEl.addEventListener("click", (e) => {
       e.stopPropagation();
       if (scroll.classList.contains("ex-editing")) return;
-      openExerciseDetail(ex.exerciseId, "workout",{executionSnapshot:copyExecutionSnapshot(ex)});
+      const snapshot=copyExecutionSnapshot(ex);
+      openExerciseDetail(ex.exerciseId, "workout",{executionSnapshot:executionSnapshot(snapshot.executionParameters,ExerciseDescriptions.effectiveValues(snapshot))});
     });
 
     // Тап по бейджу-рекорду (звёздочке) → открыть тренировку, где рекорд был
@@ -6947,7 +6948,7 @@ function openExerciseDetail(exerciseId, returnScreen = "exercises", navigationOp
   const fromCatalog = navigationOptions.scope ? navigationOptions.scope === "catalog" : (returnScreen === "exercises" && exerciseCatalogSource()) || (returnScreen === "exerciseReference" && (['movement','muscle'].includes(_referenceState.page) ? (_referenceState.exerciseScope || _referenceState.scope) : _referenceState.scope) === "catalog");
   const rawExercise = navigationOptions.previewExercise || DATA.libraryExercises(userId,fromCatalog).find(e => e.id === exerciseId);
   const snapshot = rawExercise && (navigationOptions.executionSnapshot || executionForExercise(userId,rawExercise));
-  const resolved = rawExercise && ExerciseDescriptions.resolve(rawExercise,snapshot);
+  const resolved = rawExercise && ExerciseDescriptions.resolve(rawExercise,snapshot,snapshot.executionValues || []);
   const ex = resolved?.exercise;
   if (!ex) return false;
   _detailExerciseId = exerciseId;

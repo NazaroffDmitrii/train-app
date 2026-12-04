@@ -8,6 +8,8 @@
   const titles={name:'Название',tip:'Дополнительно',media:'Материалы',level:'Тип упражнения',groups:'Группа',muscles:'Рабочие мышцы',movement:'Движения',technique:'Техника выполнения',mistakes:'Типичные ошибки',features:'Особенности',restrictions:'Ограничения'};
   const roles=[['target','Основные'],['synergist','Вспомогательные']];
   let draft,baseline,seed,root,form,context=[],contextKey='',dirty=false,pendingNew=false;
+  let editingParameters=false;
+  const newParameters=new Set();
   let editorOptions={},editorOwner,editorUser,editorReturn;
   const validContext=()=>editorOwner===Auth.userId()&&editorUser===DATA.getCurrentUser()&&!Auth.contextChanged()&&editorOptions.isCurrent?.()!==false&&(!editorOptions.catalog||DATA.isAdmin());
   const quantity=(n,forms)=>n+' '+forms[n%100>10&&n%100<20?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];
@@ -144,7 +146,7 @@
   }
   function addButton(attr,label){return `<button type="button" class="add-control" ${attr}>${icon('plus')}${label}</button>`;}
   function paramsHtml(){
-    const rows=draft.parameters.map((p,n)=>{
+    const rows=editingParameters?draft.parameters.map((p,n)=>{
       const options=p.options.length?p.options:[''];
       const cells=options.map((value,j)=>{
         const remove=options.length>1?`<button type="button" class="parameter-remove" data-delete-param-value="${j}" data-param="${n}" aria-label="Удалить параметр ${j+1}"></button>`:'';
@@ -152,10 +154,10 @@
         if(j<options.length-1)return cell;
         return `<div class="parameter-last">${cell}<button type="button" class="add-control parameter-plus" data-add-param-value="${n}" aria-label="Добавить параметр"${options.length>=20?' disabled':''}>${icon('plus')}</button></div>`;
       }).join('');
-      return `<div class="xe-param-row" data-param-row><div class="parameter-name"><input class="xe-input" data-param-name aria-label="Название варианта выполнения" placeholder="Название" maxlength="80" value="${E(p.name)}"><button type="button" class="parameter-remove" data-delete-param="${n}" aria-label="Удалить вариант выполнения"></button></div>
-        <p class="xe-label xe-values-label">Параметры</p><div class="parameter-cells">${cells}</div></div>`;
-    }).join('');
-    return rows+addButton('data-preset="custom"'+(draft.parameters.length>=12?' disabled':''),'Добавить вариант выполнения');
+      return `<div class="xe-param-row parameter-group" data-param-row><div class="parameter-name"><input class="xe-input" data-param-name aria-label="Название варианта выполнения" placeholder="Название" maxlength="80" value="${E(p.name)}"><button type="button" class="parameter-remove" data-delete-param="${n}" aria-label="Удалить вариант выполнения"></button></div>
+        <div class="parameter-cells">${cells}</div></div>`;
+    }).join('')+addButton('data-preset="custom"'+(draft.parameters.length>=12?' disabled':''),'Добавить вариант выполнения'):null;
+    return ExerciseDetailPage.parameterControls(draft.parameters,context,{editor:true,fields:rows,selectable:selectableOption});
   }
   // Descriptions use option text as a storage key. Keep the last unambiguous
   // keys while the user clears a field or types through a sibling's name.
@@ -195,7 +197,7 @@
       if(p.defaultValue===value)delete p.defaultValue;
       keys.forEach(key=>delete draft.variants[key]);
       if(context.some(v=>v.id===p.id&&v.value===value)){
-        context=[];contextKey='';render(root.querySelector('.xe-body').scrollTop);
+        context=context.filter(v=>v.id!==p.id);contextKey=context.length?keyFor(context):'';render(root.querySelector('.xe-body').scrollTop);
       }else refreshParameters();
       touch();
     };
@@ -263,7 +265,7 @@
     activePanel?.close(false);form?.stopSectionLine?.();form?.stopTextSizing?.();root?.remove();root=document.createElement('div');root.className='xe'+(editorOptions.catalog?' from-catalog':'');root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label',pendingNew?'Добавление упражнения':'Редактирование упражнения');root.innerHTML=`
     <main class="xe-body"><form class="xe-form xd-tree" id="xe-form" novalidate>
       <p class="xe-error" data-name-error hidden>Введите название упражнения.</p>
-      ${sectionShell('parameters',{editing:true,open:false,attr:'data-parameters',contextLabel:contextLabel(),content:'<div id="xe-context-options" class="context-reveal" inert><div class="context-clip"><div class="context-choices"></div></div></div><div data-parameter-rows>'+paramsHtml()+'</div><p class="xe-error" data-param-error hidden></p>'})}
+      ${sectionShell('parameters',{editing:true,open:false,attr:'data-parameters',selection:context,content:'<div class="card-parameters" data-parameter-rows>'+paramsHtml()+'</div><p class="xe-error" data-param-error hidden></p>'})}
       ${section('groups',classificationContent('groups'))}${section('level',classificationContent('level'))}
       <p class="xe-error" data-cat-error hidden>Выберите группу.</p><p class="xe-error" data-level-error hidden>Выберите тип упражнения.</p>
       ${section('movement',movesHtml())}${section('muscles',musclesHtml())}
@@ -272,14 +274,11 @@
     root.style.setProperty('--cat-color',groupColor(effective('groups')[0]));root.prepend(editorHeader());document.body.append(root);
     if(!pendingNew){const editor=root;ExerciseDetailPage.mountRemoval(seed,editorReturn.screen==='exerciseDetail'?editorReturn.returnScreen:editorReturn.screen,{container:editor,catalog:!!editorOptions.catalog,isCurrent:()=>root===editor&&editor.isConnected&&validContext(),onRemoved:()=>{dirty=false;dispose();}});}
     form=root.querySelector('form');
-    updateContextButton();
     const parameterSection=form.querySelector('[data-parameters]');
-    const rows=parameterSection.querySelector('[data-parameter-rows]');
-    rows.hidden=Boolean(contextKey);
     parameterSection.addEventListener('toggle',()=>{
-      if(parameterSection.open||!parameterSection.isConnected)return;
-      if(parameterSection.contains(activePanel))activePanel.close(false);
-      rows.hidden=Boolean(contextKey);
+      if(!parameterSection.open && parameterSection.isConnected && editingParameters){
+        collect();finishParameterEditing();touch();
+      }
     });
     form.stopSectionLine=ExerciseDetailPage.trackSectionLine(form);
     for(const kind of opened)form.querySelector('[data-kind="'+kind+'"]').open=true;
@@ -293,7 +292,6 @@
     root.addEventListener('input',event=>{
       const input=event.target;
       if(input.matches('[data-param-value]'))input.parentElement.dataset.text=input.value||input.placeholder;
-      if(input.matches('[data-param-name],[data-param-value]')&&activePanel?.trigger?.hasAttribute('data-context'))activePanel.close(false,true);
       changed();
     });root.addEventListener('change',event=>{
       const value=event.target.dataset.groupPriority;
@@ -334,7 +332,22 @@
         if(activePanel?.trigger===button)activePanel.close();
         else pickReference(button,button.dataset.role);
       }
-      if(button.hasAttribute('data-context')){event.preventDefault();collect();if(activePanel?.trigger===button)activePanel.close();else contextDialog(button);}
+      if(button.hasAttribute('data-edit-parameters')){
+        collect();
+        if(editingParameters)finishParameterEditing();
+        else {editingParameters=true;refreshParameters();}
+        form.querySelector('[data-edit-parameters]').focus({preventScroll:true});
+        touch();return;
+      }
+      if(button.hasAttribute('data-base')||button.hasAttribute('data-parameter')){
+        collect();
+        const snapshot=executionSnapshot(draft.parameters,context);
+        context=button.hasAttribute('data-base')?[]:pickExecutionValue(snapshot,button.dataset.parameter,button.dataset.value).executionValues;
+        contextKey=context.length?keyFor(context):'';
+        render(body.scrollTop);
+        const target=button.hasAttribute('data-base')?form.querySelector('[data-base]'):[...form.querySelectorAll('[data-parameter]')].find(el=>el.dataset.parameter===button.dataset.parameter&&el.dataset.value===button.dataset.value);
+        target?.focus({preventScroll:true});return;
+      }
       if(button.hasAttribute('data-edit-bundles')){collect();if(activePanel?.trigger===button)activePanel.close();else bundleDialog(Number(button.dataset.editBundles),button);}
       if(button.hasAttribute('data-add-param-value')){
         collect();
@@ -351,7 +364,7 @@
       if(button.hasAttribute('data-add-error'))mutate('mistakes',v=>v.push({problem:'',correction:''}));
       if(button.hasAttribute('data-add-feature'))mutate('features',v=>v.push(''));
       for(const [attr,kind] of [['error','mistakes'],['feature','features'],['muscle','muscles'],['move','movement']])if(button.hasAttribute('data-delete-'+attr))mutate(kind,v=>v.splice(Number(button.dataset['delete'+attr[0].toUpperCase()+attr.slice(1)]),1));
-      if(button.hasAttribute('data-preset')){collect();draft.parameters.push({id:crypto.randomUUID(),name:'',options:['']});refreshParameters();form.querySelector('[data-param-row]:last-of-type [data-param-name]')?.focus();touch();}
+      if(button.hasAttribute('data-preset')){collect();const id=crypto.randomUUID();newParameters.add(id);draft.parameters.push({id,name:'',options:['']});refreshParameters();[...form.querySelectorAll('[data-param-name]')].at(-1)?.focus();touch();}
       if(button.hasAttribute('data-delete-param')){
         collect();
         const n=Number(button.dataset.deleteParam),id=draft.parameters[n].id;
@@ -362,7 +375,7 @@
         confirmRemoval(title,warning,()=>{
           draft.parameters.splice(n,1);
           keys.forEach(key=>delete draft.variants[key]);
-          if(context.some(v=>v.id===id)){context=[];contextKey='';render(body.scrollTop);}
+          if(context.some(v=>v.id===id)){context=context.filter(v=>v.id!==id);contextKey=context.length?keyFor(context):'';render(body.scrollTop);}
           else refreshParameters();
           touch();
         });
@@ -385,19 +398,15 @@
       const label=form.querySelector('[data-count="'+kind+'"]');if(label)label.textContent=count(kind);
     }
     context.forEach(v=>{v.name=draft.parameters.find(p=>p.id===v.id)?.name||v.name;});
-    updateContextButton();
-
+    const tags=form.querySelector('.parameter-tags');
+    const html=ExerciseDetailPage.parameterTags(context);
+    if(tags.innerHTML!==html)tags.innerHTML=html;
   }
-  function contextLabel(){return context.length?context.map(v=>v.name+' · '+v.value).join(' / '):'Базовое выполнение';}
-  function updateContextButton(){
-    const button=form.querySelector('[data-context]'),label=contextLabel();
-    button.firstElementChild.textContent=label;
-    button.setAttribute('aria-label','Выбрать выполнение: '+label);
-    button.disabled=!contextKey&&!draft.parameters.some(p=>p.name.trim()&&p.options.some((_,j)=>selectableOption(p,j)));
+  function finishParameterEditing(){
+    draft.parameters=draft.parameters.filter(p=>!newParameters.has(p.id)||p.name.trim()||p.options.some(v=>v.trim()));
+    newParameters.clear();editingParameters=false;refreshParameters();
   }
   function refreshParameters(){
-    if(activePanel?.trigger?.hasAttribute('data-context'))activePanel.close(false,true);
-    updateContextButton();
     root.querySelector('[data-parameter-rows]').innerHTML=paramsHtml();
     root.querySelector('[data-param-error]').hidden=true;
   }
@@ -489,63 +498,8 @@
     const value=p.options[j].trim(),keys=optionKeys.get(p);
     return value&&(!keys||keys[j]===value);
   }
-  function contextDialog(trigger){
-    activePanel?.close(false);
-    const section=trigger.closest('[data-parameters]'),panel=section.querySelector('.context-reveal');
-    const d=panel.querySelector('.context-choices');
-    const groups=draft.parameters.map((p,i)=>({p,i})).filter(({p})=>p.name.trim()&&p.options.some((_,j)=>selectableOption(p,j)));
-    function fieldsets(combination){
-      return groups.map(({p,i})=>{
-        const buttons=p.options.map((v,j)=>{
-          if(!selectableOption(p,j))return '';
-          const selected=(combination||context.length===1)&&context.some(c=>c.id===p.id&&c.value.trim()===v.trim());
-          const attrs=combination?`data-combo="${i}" data-opt="${j}"`:`data-quick-param="${i}" data-option="${j}"`;
-          return `<button type="button" ${attrs} aria-pressed="${selected}">${E(v)}</button>`;
-        }).join('');
-        return `<fieldset><legend>${E(p.name)}</legend><div class="execution-options">${buttons}</div></fieldset>`;
-      }).join('');
-    }
-    const combinations=groups.length>1?`<details class="context-combination"${context.length>1?' open':''}><summary>Сочетание параметров${icon('down')}</summary>${fieldsets(true)}<button type="button" data-combo-apply>Выбрать сочетание</button></details>`:'';
-    d.innerHTML=`<button type="button" data-base aria-pressed="${!contextKey}">Базовое выполнение</button>${fieldsets(false)}${combinations}`;
-    const rows=section.querySelector('[data-parameter-rows]');
-    rows.hidden=false;
-    section.open=true;
-    panel.inert=false;
-    trigger.setAttribute('aria-expanded','true');
-    panel.trigger=trigger;
-    activePanel=panel;
-    panel.close=(focus=true,keepRows=false)=>{
-      rows.hidden=Boolean(contextKey)&&!keepRows;
-      panel.inert=true;
-      trigger.setAttribute('aria-expanded','false');
-      if(activePanel===panel)activePanel=null;
-      if(focus)trigger.focus({preventScroll:true});
-    };
-    function apply(pairs){
-      const body=root.querySelector('.xe-body'),previous=body.scrollTop;
-      const next=executionSnapshot(draft.parameters,pairs.map(p=>({...p,value:p.value.trim()}))).executionValues;
-      if(next.length!==pairs.length)return;
-      context=next;
-      contextKey=context.length?keyFor(context):'';render(previous);
-      root.querySelector('[data-context]').focus({preventScroll:true});
-    }
-    d.querySelector('[data-base]').onclick=()=>apply([]);
-    d.querySelectorAll('[data-quick-param]').forEach(button=>button.onclick=()=>{
-      const p=draft.parameters[Number(button.dataset.quickParam)];apply([{id:p.id,value:p.options[Number(button.dataset.option)]}]);
-    });
-    const combo=d.querySelector('[data-combo-apply]');
-    if(combo){
-      d.querySelector('.context-combination').addEventListener('click',event=>{
-        const option=event.target.closest('[data-combo]');if(!option)return;
-        const select=option.getAttribute('aria-pressed')!=='true';
-        for(const sibling of option.parentElement.children)sibling.setAttribute('aria-pressed',String(select&&sibling===option));
-      });
-      combo.onclick=()=>apply([...d.querySelectorAll('[data-combo][aria-pressed=true]')].map(option=>{
-        const p=draft.parameters[Number(option.dataset.combo)];return {id:p.id,value:p.options[Number(option.dataset.opt)]};
-      }));
-    }
-  }
   function validate(){collect();
+    if(editingParameters)finishParameterEditing();
     if(contextKey&&(!draft.name.trim()||!draft.cat.trim()||!draft.level.trim())){
       const error=root.querySelector('[data-general-error]');
       error.textContent='Для сохранения заполните название, группу и тип в базовом выполнении.';
@@ -555,7 +509,7 @@
       const invalid=!(key==='name'?effective('name'):draft[key]).trim();element.classList.toggle('xe-invalid',invalid);root.querySelector('[data-'+key+'-error]').hidden=!invalid;
       if(invalid&&!first)first=element;
     }if(first){first.focus();first.scrollIntoView({block:'center'});return false;}
-    const parameterError=validateParameters();if(parameterError){const block=root.querySelector('[data-parameters]');block.open=true;block.querySelector('[data-parameter-rows]').hidden=false;const error=root.querySelector('[data-param-error]');error.hidden=false;error.textContent=parameterError;block.scrollIntoView({block:'center'});return false;}
+    const parameterError=validateParameters();if(parameterError){const block=root.querySelector('[data-parameters]');block.open=true;editingParameters=true;refreshParameters();const error=root.querySelector('[data-param-error]');error.hidden=false;error.textContent=parameterError;block.scrollIntoView({block:'center'});return false;}
     const general=root.querySelector('[data-general-error]');general.hidden=true;
     if(effective('name').length>180||Object.values(draft.variants).some(rule=>rule.name?.length>180)){const error=root.querySelector('[data-name-error]');error.textContent='До 180 символов в названии.';error.hidden=false;root.querySelector('#xe-name').focus();return false;}
     if(Object.values(draft.variants).some(rule=>Array.isArray(rule.groups)&&!rule.groups.length)){general.textContent='Выберите группу выполнения или уберите отличие от базовой группы.';general.hidden=false;return false;}
@@ -610,7 +564,7 @@
   }
   function leaveEditor(destination){
     const leave=destination||discardEditor;
-    collect();touch();
+    collect();if(editingParameters)finishParameterEditing();touch();
     if(!dirty){leave();return;}
     const dialog=ExerciseDetailPage.decisionDialog(root,'Сохранить изменения?',
       '<button type="button" data-leave>Выйти без сохранения</button><button type="button" data-commit>Сохранить</button>');
@@ -625,9 +579,9 @@
     editorReturn={screen:active,exerciseId:_detailExerciseId,returnScreen:_exdReturnScreen,scope:_exdCatalog?'catalog':'mine'};
     const shown=ex&&active==='exerciseDetail'&&ExerciseDetailPage.currentExecution(ex.id,!!options.catalog,user);
     editorReturn.snapshot=shown||null;
-    seed=ex;pendingNew=!ex;
+    seed=ex;pendingNew=!ex;editingParameters=false;newParameters.clear();
     const selection=ex&&(shown||executionForExercise(user,ex));
-    const chosen=selection?.executionValues.length?selection.executionValues:selection?ExerciseDescriptions.effectiveValues(selection):[];
+    const chosen=selection?.executionValues||[];
     context=executionSnapshot(ex?.atlas?.executionParameters,chosen).executionValues;
     contextKey=context.length?keyFor(context):'';draft=ex?fromExercise(ex):newDraft();if(!ex)draft.cat=options.cat||'';
     baseline=serialized(draft);dirty=false;render();
