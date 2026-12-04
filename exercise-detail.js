@@ -8,8 +8,9 @@
   const descriptionOrder=['technique','mistakes','restrictions','features','additional'];
   function sectionShell(kind,{content='',editing=false,open=true,count='',contextLabel='',fallback='',attr=''}={}){
     const title=sectionNames[kind]||fallback;
+    const contextButton=contextLabel?`<button type="button" data-context aria-label="Выбрать выполнение: ${escHtml(contextLabel)}" aria-controls="xe-context-options" aria-expanded="false"><span>${escHtml(contextLabel)}</span>${cardIcon('down')}</button>`:'';
     return `<details class="xd-section exercise-section" data-section-kind="${kind}" ${editing?'data-kind="'+kind+'"':''} ${open?'open':''} ${attr}>
-      <summary class="xd-section-heading"><span class="xd-node" aria-hidden="true">${cardIcon(kind)}</span><span class="xd-heading-title">${escHtml(title)}${contextLabel?`<button type="button" data-context title="Выбрать описание для редактирования" aria-expanded="false">${escHtml(contextLabel)}</button>`:''}</span>${contextLabel?'':editing?`<span class="xe-summary-count" data-count="${kind}">${escHtml(count)}</span>`:'<span class="xd-section-parameters" hidden></span>'}${cardIcon('down')}</summary>
+      <summary class="xd-section-heading"><span class="xd-node" aria-hidden="true">${cardIcon(kind)}</span><span class="xd-heading-title">${escHtml(title)}</span>${contextButton?'':editing?`<span class="xe-summary-count" data-count="${kind}">${escHtml(count)}</span>`:'<span class="xd-section-parameters" hidden></span>'}${cardIcon('down')}${contextButton}</summary>
       <div class="xd-content${editing?' xe-disclosure-body':''}">${content}</div></details>`;
   }
   function trackSectionLine(tree){
