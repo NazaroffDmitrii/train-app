@@ -199,7 +199,7 @@
       }else refreshParameters();
       touch();
     };
-    if(keys.some(key=>Object.keys(draft.variants[key]).length))confirm('Удалить параметр?','Отдельное описание для этого параметра тоже будет удалено.',remove);
+    if(keys.some(key=>Object.keys(draft.variants[key]).length))confirmRemoval('Удалить параметр?','Отдельное описание для этого параметра тоже будет удалено.',remove);
     else remove();
   }
   function bundleDialog(index,trigger){
@@ -274,7 +274,13 @@
     form=root.querySelector('form');
     updateContextButton();
     const parameterSection=form.querySelector('[data-parameters]');
-    parameterSection.addEventListener('toggle',()=>{if(!parameterSection.open && activePanel?.trigger?.hasAttribute('data-context'))activePanel.close(false);});
+    const rows=parameterSection.querySelector('[data-parameter-rows]');
+    rows.hidden=Boolean(contextKey);
+    parameterSection.addEventListener('toggle',()=>{
+      if(parameterSection.open||!parameterSection.isConnected)return;
+      if(parameterSection.contains(activePanel))activePanel.close(false);
+      rows.hidden=Boolean(contextKey);
+    });
     form.stopSectionLine=ExerciseDetailPage.trackSectionLine(form);
     for(const kind of opened)form.querySelector('[data-kind="'+kind+'"]').open=true;
     root.querySelector('[data-xd-remove]')?.classList.add('card-action');
@@ -287,7 +293,7 @@
     root.addEventListener('input',event=>{
       const input=event.target;
       if(input.matches('[data-param-value]'))input.parentElement.dataset.text=input.value||input.placeholder;
-      if(input.matches('[data-param-name],[data-param-value]')&&activePanel?.trigger?.hasAttribute('data-context'))activePanel.close(false);
+      if(input.matches('[data-param-name],[data-param-value]')&&activePanel?.trigger?.hasAttribute('data-context'))activePanel.close(false,true);
       changed();
     });root.addEventListener('change',event=>{
       const value=event.target.dataset.groupPriority;
@@ -346,7 +352,21 @@
       if(button.hasAttribute('data-add-feature'))mutate('features',v=>v.push(''));
       for(const [attr,kind] of [['error','mistakes'],['feature','features'],['muscle','muscles'],['move','movement']])if(button.hasAttribute('data-delete-'+attr))mutate(kind,v=>v.splice(Number(button.dataset['delete'+attr[0].toUpperCase()+attr.slice(1)]),1));
       if(button.hasAttribute('data-preset')){collect();draft.parameters.push({id:crypto.randomUUID(),name:'',options:['']});refreshParameters();form.querySelector('[data-param-row]:last-of-type [data-param-name]')?.focus();touch();}
-      if(button.hasAttribute('data-delete-param')){collect();const id=draft.parameters[Number(button.dataset.deleteParam)].id;const used=Object.keys(draft.variants).some(k=>JSON.parse(k).some(pair=>pair[0]===id));const remove=()=>{draft.parameters.splice(Number(button.dataset.deleteParam),1);for(const k of Object.keys(draft.variants))if(JSON.parse(k).some(pair=>pair[0]===id))delete draft.variants[k];if(context.some(v=>v.id===id)){context=[];contextKey='';render(body.scrollTop);}else refreshParameters();touch();};if(used)confirm('Удалить вариант выполнения?','Его отдельные описания тоже будут удалены.',remove);else remove();}
+      if(button.hasAttribute('data-delete-param')){
+        collect();
+        const n=Number(button.dataset.deleteParam),id=draft.parameters[n].id;
+        const keys=Object.keys(draft.variants).filter(key=>JSON.parse(key).some(pair=>pair[0]===id));
+        const named=draft.parameters[n].name.trim();
+        const title=named?'Удалить вариант «'+named+'»?':'Удалить вариант выполнения?';
+        const warning=keys.some(key=>Object.keys(draft.variants[key]).length)?'Его отдельные описания тоже будут удалены.':'';
+        confirmRemoval(title,warning,()=>{
+          draft.parameters.splice(n,1);
+          keys.forEach(key=>delete draft.variants[key]);
+          if(context.some(v=>v.id===id)){context=[];contextKey='';render(body.scrollTop);}
+          else refreshParameters();
+          touch();
+        });
+      }
     };
     form.onsubmit=event=>{event.preventDefault();save();};root.onkeydown=event=>{if(event.target.closest('dialog[open]'))return;if(event.key==='Tab'){const targets=[...root.querySelectorAll('button,input,textarea,select,summary')].filter(el=>!el.disabled&&el.type!=='hidden'&&el.getClientRects().length&&!el.closest('[inert]'));const first=targets[0],last=targets.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}if(event.key==='Escape'&&!document.querySelector('dialog[open]')){event.preventDefault();if(activePanel)activePanel.close();else leaveEditor();}};
   }
@@ -376,7 +396,7 @@
     button.disabled=!contextKey&&!draft.parameters.some(p=>p.name.trim()&&p.options.some((_,j)=>selectableOption(p,j)));
   }
   function refreshParameters(){
-    if(activePanel?.trigger?.hasAttribute('data-context'))activePanel.close(false);
+    if(activePanel?.trigger?.hasAttribute('data-context'))activePanel.close(false,true);
     updateContextButton();
     root.querySelector('[data-parameter-rows]').innerHTML=paramsHtml();
     root.querySelector('[data-param-error]').hidden=true;
@@ -411,9 +431,16 @@
     panel.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();panel.close();}};
     return panel;
   }
-  function confirm(title,text,callback,trigger=document.activeElement){
-    const d=inlinePanel(trigger||root.querySelector('.xe-footer button'),title,`<p>${E(text)}</p><div class="inline-actions"><button type="button" data-no>Остаться</button><button type="button" data-yes>Продолжить</button></div>`);
-    d.querySelector('[data-no]').onclick=()=>d.close();d.querySelector('[data-yes]').onclick=()=>{d.close();callback();};
+  function confirmRemoval(title,text,remove){
+    const editor=root;
+    const dialog=ExerciseDetailPage.decisionDialog(editor,title,
+      '<button type="button" data-cancel>Отмена</button><button type="button" class="btn-chip danger" data-remove-confirm>Удалить</button>',
+      text?'<p>'+E(text)+'</p>':'');
+    dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
+    dialog.querySelector('[data-remove-confirm]').onclick=()=>{
+      dialog.close();
+      if(root===editor&&validContext())remove();
+    };
   }
   function pickReference(trigger,role){
     const kind=trigger.dataset.pick,movements=kind==='movement';
@@ -480,12 +507,15 @@
     }
     const combinations=groups.length>1?`<details class="context-combination"${context.length>1?' open':''}><summary>Сочетание параметров${icon('down')}</summary>${fieldsets(true)}<button type="button" data-combo-apply>Выбрать сочетание</button></details>`:'';
     d.innerHTML=`<button type="button" data-base aria-pressed="${!contextKey}">Базовое выполнение</button>${fieldsets(false)}${combinations}`;
+    const rows=section.querySelector('[data-parameter-rows]');
+    rows.hidden=false;
     section.open=true;
     panel.inert=false;
     trigger.setAttribute('aria-expanded','true');
     panel.trigger=trigger;
     activePanel=panel;
-    panel.close=(focus=true)=>{
+    panel.close=(focus=true,keepRows=false)=>{
+      rows.hidden=Boolean(contextKey)&&!keepRows;
       panel.inert=true;
       trigger.setAttribute('aria-expanded','false');
       if(activePanel===panel)activePanel=null;
@@ -525,7 +555,7 @@
       const invalid=!(key==='name'?effective('name'):draft[key]).trim();element.classList.toggle('xe-invalid',invalid);root.querySelector('[data-'+key+'-error]').hidden=!invalid;
       if(invalid&&!first)first=element;
     }if(first){first.focus();first.scrollIntoView({block:'center'});return false;}
-    const parameterError=validateParameters();if(parameterError){const block=root.querySelector('[data-parameters]');block.open=true;const error=root.querySelector('[data-param-error]');error.hidden=false;error.textContent=parameterError;block.scrollIntoView({block:'center'});return false;}
+    const parameterError=validateParameters();if(parameterError){const block=root.querySelector('[data-parameters]');block.open=true;block.querySelector('[data-parameter-rows]').hidden=false;const error=root.querySelector('[data-param-error]');error.hidden=false;error.textContent=parameterError;block.scrollIntoView({block:'center'});return false;}
     const general=root.querySelector('[data-general-error]');general.hidden=true;
     if(effective('name').length>180||Object.values(draft.variants).some(rule=>rule.name?.length>180)){const error=root.querySelector('[data-name-error]');error.textContent='До 180 символов в названии.';error.hidden=false;root.querySelector('#xe-name').focus();return false;}
     if(Object.values(draft.variants).some(rule=>Array.isArray(rule.groups)&&!rule.groups.length)){general.textContent='Выберите группу выполнения или уберите отличие от базовой группы.';general.hidden=false;return false;}
