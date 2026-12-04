@@ -38,7 +38,7 @@
 .xd-section-parameters{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:4px;max-width:43%;flex:none;font-weight:400;margin-left:auto}
 .xd-section-parameters[hidden]{display:none}
 .xd-parameter-mark{display:inline-block;padding:3px 5px;border-radius:5px;background:color-mix(in srgb,var(--xd-accent) 8%,transparent);color:var(--xd-accent);font-size:10px;line-height:1.35;overflow-wrap:anywhere}
-.xd-dependent-fragment{background:#ffffff03!important;box-shadow:none;border-radius:4px}
+.xd-dependent-fragment{box-shadow:none}
 .xd-section{position:relative;margin:0 0 17px}
 .xd-section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0 10px;width:100%;text-align:left;color:#efedf7;font-size:15px;font-weight:650;line-height:1.4;background:transparent;border:0}
 .xd-heading-title{flex:1;min-width:0}
@@ -63,8 +63,8 @@
 .xd-movement-link:first-child{padding-top:1px}.xd-movement-link:last-child{border-bottom:0;padding-bottom:1px}
 .xd-movement-link svg{width:13px;height:13px;flex:none;color:var(--xd-accent)}
 .xd-technique-list{list-style:none;padding:0;margin:0;counter-reset:technique}
-.xd-technique-list>li{position:relative;padding-left:25px;margin:0 0 13px;counter-increment:technique}
-.xd-technique-list>li:last-child{margin-bottom:0}.xd-technique-list>li::before{content:counter(technique) ".";position:absolute;left:0;top:0;color:var(--xd-accent);font-size:12px;line-height:1.75}
+.xd-technique-list>li{position:relative;padding:0;margin:0 0 13px;counter-increment:technique}
+.xd-technique-list>li:last-child{margin-bottom:0}.xd-technique-list>li::before{content:counter(technique) ".";float:left;margin-right:8px;color:var(--xd-accent);font-size:12px;line-height:1.75}
 .xd-technique-paragraph{font-size:12px;line-height:1.75;color:#d2cedd;margin:0}
 .xd-technique-paragraph:last-child{margin-bottom:0}.xd-technique-paragraph.xd-dependent-fragment{padding:0;margin:0}
 .xd-errors-content,.xd-features-content{padding:14px;border:1px solid var(--xd-border);border-radius:19px;background:var(--xd-card)}
@@ -681,7 +681,7 @@ button.nav-disc::after,.xe .card-toolbar :is(.card-back,.card-action)::after {co
 .xe .xe-role-field:not([open])>.xe-role-heading svg {transform:rotate(-90deg);}
 .xe .xe-role-selected {display:flex;flex-direction:row;align-items:stretch;flex-wrap:wrap;gap:5px;}
 .xe .xe-role-muscle {align-items:center;flex:100000 1 max-content;min-width:0;max-width:100%;min-height:37px;padding:2px 6px 2px 10px;}
-.xe .xe-role-muscle>div:first-child {display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 6px;}
+.xe .xe-role-muscle>div:first-child {display:flex;flex-wrap:wrap;align-items:center;gap:1px 6px;}
 .xe .xe-role-muscle>div>button,#exd-body .xd-section .exd-chip small {margin:0;border:0;border-radius:5px;padding:2px 5px;line-height:1.2;font-size:10px;background:color-mix(in srgb,currentColor 8%,transparent);}
 #exd-body .xd-section .exd-chip {flex-wrap:wrap;justify-content:flex-start;gap:2px 6px;min-height:37px;}
 .xe .muscle-choices {max-height:none;}
@@ -819,7 +819,7 @@ button.nav-disc::after,.xe .card-toolbar :is(.card-back,.card-action)::after {co
 html:not(.keyboard-navigation) :is(input,textarea,[contenteditable]):focus {outline:none;}
 
 /* Shared execution selector in the exercise card and its editor. */
-[data-section-kind=parameters] {--parameter-height:34px;--parameter-font:14px}
+[data-section-kind=parameters] {--parameter-height:37px;--parameter-font:12px}
 [data-section-kind=parameters]>summary {display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:5px}
 .parameter-tags {grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}
 .parameter-tags>span {max-width:100%;padding:3px 8px;border-radius:7px;background:color-mix(in srgb,var(--xd-accent) 12%,var(--xd-card));font-size:13px;font-weight:600;overflow-wrap:anywhere}
@@ -852,7 +852,7 @@ html:not(.keyboard-navigation) :is(input,textarea,[contenteditable]):focus {outl
  min-width:0;width:100%;height:100%;min-height:0;padding:0;border:0;background:transparent;outline:0;box-shadow:none;font-family:inherit;font-size:var(--parameter-font);
 }
 .xe .card-parameters .add-control {font-size:var(--parameter-font)}
-@media(max-width:600px){[data-section-kind=parameters] {--parameter-font:16px}}
+
 .xe .parameter-cells,.xe .parameter-last {display:flex;align-items:center;gap:6px}
 .xe .parameter-cells {flex-wrap:wrap}
 .xe .parameter-cell,.xe .parameter-last {flex:1 1 auto;min-width:0;max-width:100%}
@@ -865,3 +865,22 @@ html:not(.keyboard-navigation) :is(input,textarea,[contenteditable]):focus {outl
 .xe .xe-form .parameter-plus {flex:0 0 var(--parameter-height);width:var(--parameter-height);height:var(--parameter-height);padding:0}
 .xe [data-parameter-rows]>.add-control {width:100%;height:var(--parameter-height)}
 .xd-remove-sheet>p {text-align:center;}
+
+/* A summary's hit area includes the space between its node and its label. */
+.exercise-section>summary::before {content:"";position:absolute;left:-39px;width:39px;top:0;height:36px}
+.card-parameters .parameter-base {display:flex;align-items:center;position:relative;flex:1;min-width:0}
+.card-parameters .parameter-base:has([data-remove-base]:not([hidden])) [data-base] {padding-inline:32px}
+.card-parameters .parameter-base [data-remove-base] {position:absolute;right:1px;top:1px;width:30px;height:calc(var(--parameter-height) - 2px);padding:0;border:0;background:transparent}
+.card-parameters [hidden] {display:none!important}
+.card-parameters .parameter-toolbar [data-edit-parameters],.xe .xe-form .parameter-plus {
+ box-sizing:border-box;flex:0 0 var(--parameter-height);width:var(--parameter-height);height:var(--parameter-height);min-width:var(--parameter-height);min-height:var(--parameter-height);padding:0;
+}
+.parameter-tags>span {font-size:12px}
+#exd-body .xd-section .exd-chip small,.xe .xe-role-muscle>div>button {margin-block:0}
+#exd-body .xd-section .exd-chip {align-items:center}
+.xe .xe-form [data-kind]:not([data-kind=restrictions]) :is(.xe-field>.xe-input:not(.xe-fix-input),.xe-role-muscle,.class-options>button:not([aria-pressed=true]),.parameter-cell,.xe-bundle-options>button:not([aria-pressed=true])),
+#exd-body .xd-section .exd-chip,#exd-body .xd-section[data-section-kind=movement] .xd-movement-link {
+ background:var(--xd-card);border-color:var(--xd-border)
+}
+.xe .exercise-section .card-parameters .xe-input {background:transparent}
+#exd-body [data-section-kind=muscles]>.xd-content {background:transparent;border:0;padding:0}

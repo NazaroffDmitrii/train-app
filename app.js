@@ -20,16 +20,27 @@ function normalizeExecutionParameters(input) {
     return [{id,name,options,...(options.includes(defaultValue)?{defaultValue}:{})}];
   }).slice(0, 12);
 }
-function executionSnapshot(parameters, values = []) {
+function executionSnapshot(parameters, values = [], requiresVariant = false) {
   const definitions = normalizeExecutionParameters(parameters);
   const selected = Array.isArray(values) ? values : [];
-  return {executionParameters:definitions, executionValues:definitions.flatMap(p => {
+  const executionValues=definitions.flatMap(p => {
     const value = selected.find(v => v && v.id === p.id)?.value;
     return p.options.includes(value) ? [{id:p.id, name:p.name, value}] : [];
-  })};
+  });
+  if(requiresVariant && definitions.length){
+    if(!executionValues.length){
+      const {id,name,options}=definitions[0];
+      executionValues.push({id,name,value:options[0]});
+    }
+    return {executionParameters:definitions,executionValues,requiresVariant:true};
+  }
+  return {executionParameters:definitions,executionValues};
+}
+function definitionSnapshot(ex,values){
+  return executionSnapshot(ex?.atlas?.executionParameters,values,ex?.atlas?.executionDescriptions?.baseRemoved===true);
 }
 function copyExecutionSnapshot(source) {
-  return Array.isArray(source?.executionParameters) ? executionSnapshot(source.executionParameters, source.executionValues) : {};
+  return Array.isArray(source?.executionParameters) ? executionSnapshot(source.executionParameters, source.executionValues,source.requiresVariant) : {};
 }
 const ExerciseDescriptions = (() => {
  const clone=value=>JSON.parse(JSON.stringify(value));
@@ -77,30 +88,56 @@ const ExerciseDescriptions = (() => {
   const values=effectiveValues(snapshot);
   return {groups:section([ex.cat].filter(Boolean),rules,values,'groups').value,movements:section(ex.atlas?.categories||[],rules,values,'movement').value};
  }
- function forFilter(ex,group,moves,muscle){
-  const rules=variants(ex),defs=ex.atlas?.executionParameters||[];
-  const candidates=[[]],groupConditions=[],moveConditions=[];
+ function filterMatches(ex,group,moves,muscle){
+  const defs=normalizeExecutionParameters(ex.atlas?.executionParameters),rules=variants(ex);
+  const candidates=defs.flatMap(p=>p.options.map(value=>[[p.id,value]]));
+  const groupConditions=[],moveConditions=[];
   for(const [key,rule] of Object.entries(rules)){
-   if(!rule.groups&&!rule.movement&&!rule.preferredGroups&&!(muscle&&rule.muscles))continue;
    const pairs=JSON.parse(key);
-   if(group&&rule.preferredGroups?.includes(group))candidates.unshift(pairs);else candidates.push(pairs);
-   if(rule.groups?.includes(group))groupConditions.push(pairs);
+   if(pairs.length>1&&(rule.groups||rule.movement||muscle&&rule.muscles))candidates.push(pairs);
+   if(rule.groups&&(!group||rule.groups.includes(group)))groupConditions.push(pairs);
    if(rule.movement?.some(m=>moves.has(m)))moveConditions.push(pairs);
   }
   for(const a of groupConditions)for(const b of moveConditions){
    if(!b.some(([id,v])=>a.some(([other,w])=>other===id&&w!==v)))candidates.push([...a,...b]);
   }
+  if(!ex.atlas?.executionDescriptions?.baseRemoved||!defs.length)candidates.push([]);
+  const matches=[],seen=new Set();
   for(const pairs of candidates){
-   const snapshot=executionSnapshot(defs,pairs.map(([id,value])=>({id,value})));
-   const result=placement(ex,snapshot,rules);
-   if(muscle){
-    const names=referenceExerciseMuscles(ex);
-    const muscles=section(names.map(name=>({muscle:name})),rules,effectiveValues(snapshot),'muscles').value;
-    if(!muscles.some(m=>m.muscle===muscle))continue;
-   }
-   if((!group||result.groups.includes(group))&&(!moves.size||result.movements.some(m=>moves.has(m))))return {snapshot,...result};
+   const snapshot=definitionSnapshot(ex,pairs.map(([id,value])=>({id,value})));
+   const values=snapshot.executionValues,key=JSON.stringify(values);
+   if(seen.has(key))continue;
+   seen.add(key);
+   const groups=section([ex.cat].filter(Boolean),rules,values,'groups').value;
+   if(group&&!groups.includes(group))continue;
+   const movements=section(ex.atlas?.categories||[],rules,values,'movement').value;
+   if(moves.size&&!movements.some(m=>moves.has(m)))continue;
+   if(muscle&&!section(referenceExerciseMuscles(ex).map(name=>({muscle:name})),rules,values,'muscles').value.some(m=>m.muscle===muscle))continue;
+   matches.push({snapshot,groups,movements});
   }
-  return null;
+  return matches;
+ }
+ function forFilter(ex,group,moves,muscle){
+  const matches=filterMatches(ex,group,moves,muscle);
+  return matches.length?{...matches[0],tags:executionGroupTags(matches)}:null;
+ }
+ function executionGroupTags(matches){
+  return matches.flatMap(({snapshot})=>snapshot.executionValues.length?[{
+   name:snapshot.executionValues.map(v=>v.name).join(' · '),
+   value:snapshot.executionValues.map(v=>v.value).join(' · ')
+  }]:[]);
+ }
+ function groupRows(ex,group,moves){
+  const rows=new Map();
+  for(const match of filterMatches(ex,group,moves)){
+   for(const name of match.groups.length?match.groups:['']){
+    if(group&&name!==group)continue;
+    if(!rows.has(name))rows.set(name,[]);
+    rows.get(name).push(match);
+   }
+  }
+  return [...rows].map(([cat,matches])=>({...ex,cat,executionPreset:matches[0].snapshot,
+   executionTags:executionGroupTags(matches),atlas:{...ex.atlas,categories:matches[0].movements}}));
  }
  function resolve(ex,snapshot,values=effectiveValues(snapshot)){
   const common=base(ex),rules=variants(ex),sections={};
@@ -152,7 +189,7 @@ const ExerciseDescriptions = (() => {
   const workouts=DATA.getWorkoutHistory(userId),links=legacyMap(DATA.getVisibleExercises(userId));
   return links.size?workouts.map(w=>({...w,exercises:(w.exercises||[]).map(ex=>mapEntry(ex,links))})):workouts;
  }
- return {base,variants,resolve,placement,forFilter,section,effectiveValues,conflictingCombination,legacyMap,mapEntry,history};
+ return {base,variants,resolve,placement,forFilter,groupRows,section,effectiveValues,conflictingCombination,legacyMap,mapEntry,history};
 })();
 const _listedExecutions=new Map();
 const _executionDrafts = new Map();
@@ -164,7 +201,7 @@ function executionForExercise(userId, ex) {
   if (!ex) return executionSnapshot([]);
   const draft = _executionDrafts.get(executionDraftKey(userId, ex.id));
   const previous = draft || DATA.getLastWorkoutForExercise(userId, ex.id)?.exercises.find(e => e.exerciseId === ex.id);
-  return executionSnapshot(ex.atlas?.executionParameters, previous?.executionValues);
+  return definitionSnapshot(ex,previous?.executionValues);
 }
 
 // Тоннаж одного подхода. Вес может быть отрицательным (упражнения с помощью —
@@ -638,7 +675,7 @@ const DATA = (() => {
     catalogFields(ex) {
       const a=ex.atlas||{};
       return {name:ex.name, ...ExerciseDescriptions.base(ex), parameters:a.executionParameters||[],
-        variants:ExerciseDescriptions.variants(ex), equipment:a.equipment||'', load:a.loadTypes||[],
+        variants:ExerciseDescriptions.variants(ex), ...(a.executionDescriptions?.baseRemoved?{baseExecution:'Удалено'}:{}), equipment:a.equipment||'', load:a.loadTypes||[],
         reference:a.referenceUrl||'', family:ex.groupName||'', variation:a.variationName||'',
         movementGroup:a.movementGroup||'', format:ex.type||'strength'};
     },
@@ -5108,7 +5145,7 @@ function renderExerciseList() {
     block.className = "ex-block";
     block._workoutExercise = ex;
 
-    const snapshot=Array.isArray(ex.executionParameters)?ex:executionSnapshot(exDef.atlas?.executionParameters);
+    const snapshot=Array.isArray(ex.executionParameters)?ex:definitionSnapshot(exDef);
     const hasParameters=snapshot.executionParameters.length>0,expanded=openExecutionPanels.has(ex);
     block.innerHTML = `
       <button class="ex-del-badge" title="Удалить упражнение" aria-label="Удалить упражнение">
@@ -5166,7 +5203,7 @@ function renderExerciseList() {
       panel.querySelector('.aw-param-fold').onclick=()=>toggle(false);
       block.addEventListener('keydown',e=>{if(e.key==='Escape'&&openExecutionPanels.has(ex)){e.stopPropagation();toggle(false);}});
     }
-    wireExecutionControls(block, () => Array.isArray(ex.executionParameters) ? ex : executionSnapshot(exDef.atlas?.executionParameters), snapshot => {
+    wireExecutionControls(block, () => Array.isArray(ex.executionParameters) ? ex : definitionSnapshot(exDef), snapshot => {
       if (!_workout?.exercises.includes(ex)) return;
       for(const set of ex.sets)if(set.done&&!set.movements)set.movements=[...(ex.movements||[])];
       Object.assign(ex,snapshot);if(exDef.id)ex.movements=ExerciseDescriptions.placement(exDef,snapshot).movements;
@@ -5207,11 +5244,12 @@ function renderExerciseList() {
         if (!newId || newId === ex.exerciseId) return;
         const newEx = DATA.getVisibleExercises(userId).find(x => x.id === newId);
         if(!newEx)return;
-        const replacement=selectedSnapshot||executionSnapshot(newEx?.atlas?.executionParameters);
+        const replacement=selectedSnapshot||definitionSnapshot(newEx);
         ex.exerciseId = newId;
+        delete ex.requiresVariant;
         Object.assign(ex,replacement);
         // Replacement deliberately assigns the preserved rows to the new exercise.
-        ex.sets.forEach(set => Object.assign(set,copyExecutionSnapshot(ex)));
+        ex.sets.forEach(set => {delete set.requiresVariant;Object.assign(set,copyExecutionSnapshot(ex));});
         if (newEx) ex.name = newEx.name;
         ex.movements=ExerciseDescriptions.placement(newEx,ex).movements;
         ex.sets.forEach(set=>{if(set.done)set.movements=[...ex.movements];});
@@ -5259,7 +5297,7 @@ function renderExerciseList() {
       e.stopPropagation();
       if (scroll.classList.contains("ex-editing")) return;
       const snapshot=copyExecutionSnapshot(ex);
-      openExerciseDetail(ex.exerciseId, "workout",{executionSnapshot:executionSnapshot(snapshot.executionParameters,ExerciseDescriptions.effectiveValues(snapshot))});
+      openExerciseDetail(ex.exerciseId, "workout",{executionSnapshot:executionSnapshot(snapshot.executionParameters,ExerciseDescriptions.effectiveValues(snapshot),snapshot.requiresVariant)});
     });
 
     // Тап по бейджу-рекорду (звёздочке) → открыть тренировку, где рекорд был
@@ -5416,7 +5454,7 @@ function addExerciseToWorkout(exerciseId, selectedSnapshot) {
   const userId=DATA.getCurrentUser(),definition=DATA.getVisibleExercises(userId).find(e=>e.id===exerciseId);
   if(!definition)return;
   const metric=DATA.getExerciseMetric(userId,exerciseId);
-  const snapshot=selectedSnapshot||executionSnapshot(definition.atlas?.executionParameters);
+  const snapshot=selectedSnapshot||definitionSnapshot(definition);
   const exercise={exerciseId,name:definition.name,metric,...snapshot,movements:ExerciseDescriptions.placement(definition,snapshot).movements};
   exercise.sets=WorkoutCore.seed(ExerciseDescriptions.history(userId),exercise,metric);
   _workout.exercises.push(exercise);
@@ -5903,7 +5941,8 @@ function showExerciseSelection() {
   previous?.querySelector('.exercise-pick-actions')?.remove();
   previous?.querySelector('.exercise-pick-target')?.setAttribute('aria-pressed','false');
   if (!context.selectedId) return;
-  const wrap = exercisesScroll.querySelector(`.ex-row-wrap[data-id="${CSS.escape(context.selectedId)}"]`);
+  const wraps=[...exercisesScroll.querySelectorAll(`.ex-row-wrap[data-id="${CSS.escape(context.selectedId)}"]`)];
+  const wrap=wraps.find(row=>row.dataset.cat===context.selectedGroup)||wraps[0];
   if (!wrap) return;
   wrap.classList.add('exercise-pick-selected');
   wrap.querySelector('.exercise-pick-target').setAttribute('aria-pressed','true');
@@ -5929,7 +5968,7 @@ exercisesScroll.addEventListener('click', event=>{
   const id=button.closest('.ex-row-wrap[data-id]').dataset.id;
   if (!context.canSelect(id,context.filterMode)) return;
   if (button.matches('.exercise-pick-target')) {
-    context.selectedId=id;context.selectedSnapshot=_listedExecutions.get(id);context.filterSignature=JSON.stringify([_exercisesCatFilter,[..._exerciseMovementFilter]]);context.revealSelected=false;
+    context.selectedId=id;context.selectedGroup=button.closest('.ex-row-wrap').dataset.cat;context.selectedSnapshot=_listedExecutions.get(JSON.stringify([id,context.selectedGroup]));context.filterSignature=JSON.stringify([_exercisesCatFilter,[..._exerciseMovementFilter]]);context.revealSelected=false;
     showExerciseSelection();
     const actions=exercisesScroll.querySelector('.exercise-pick-actions');
     if(actions) {
@@ -6059,7 +6098,7 @@ function toggleExerciseLibrary(id) {
   SyncQueue.push('exercise:update', {id});
 }
 function executionControlsHtml(snapshot, exerciseId) {
-  const {executionParameters, executionValues} = executionSnapshot(snapshot.executionParameters, snapshot.executionValues);
+  const {executionParameters, executionValues} = executionSnapshot(snapshot.executionParameters, snapshot.executionValues,snapshot.requiresVariant);
   if (!executionParameters.length) return '';
   return `<div class="execution-controls" data-execution-for="${escHtml(exerciseId)}">${executionParameters.map(p => `<div class="execution-parameter" role="group" aria-label="${escHtml(p.name)}"><span class="execution-label">${escHtml(p.name)}</span><div class="execution-options">${p.options.map(value => {
     const selected = executionValues.some(v => v.id === p.id && v.value === value);
@@ -6074,10 +6113,11 @@ function executionSummaryHtml(ex) {
   return values.length ? `<div class="execution-summary">${values.map(v => `<span>${escHtml(v.name)}: <b>${escHtml(v.value)}</b></span>`).join('')}</div>` : '';
 }
 function pickExecutionValue(snapshot, parameterId, value) {
-  const clean = executionSnapshot(snapshot.executionParameters, snapshot.executionValues);
+  const clean = executionSnapshot(snapshot.executionParameters, snapshot.executionValues,snapshot.requiresVariant);
   const parameter = clean.executionParameters.find(p => p.id === parameterId);
   if (!parameter?.options.includes(value)) return clean;
   const wasSelected = clean.executionValues.some(v => v.id === parameterId && v.value === value);
+  if(wasSelected && clean.requiresVariant && clean.executionValues.length===1)return clean;
   clean.executionValues = clean.executionValues.filter(v => v.id !== parameterId);
   if (!wasSelected) clean.executionValues.push({id:parameter.id, name:parameter.name, value});
   return clean;
@@ -6519,14 +6559,13 @@ function renderExercisesList(query) {
   const tabFiltered = allExs.filter(e => !datedOnly || lastSessions.has(e.id)).filter(e => !membershipFilter || DATA.isHidden(userId, e.id) === (listOption === 'unadded')).flatMap(ex=>{
     const group=_exercisesCatFilter==='all'?null:_exercisesCatFilter;
     const moves=_constructorCatalog?.requiredMovement&&_constructorCatalog.filterMode!=='any'?new Set([_constructorCatalog.requiredMovement]):_exerciseMovementFilter;
-    const match=ExerciseDescriptions.forFilter(ex,group,moves);
-    if(!match)return [];
-    _listedExecutions.set(ex.id,match.snapshot);
-    return [{...ex,cat:group||match.groups[0]||ex.cat,atlas:{...ex.atlas,categories:match.movements}}];
+    const rows=ExerciseDescriptions.groupRows(ex,group,moves);
+    for(const row of rows)_listedExecutions.set(JSON.stringify([ex.id,row.cat]),row.executionPreset);
+    return rows;
   });
   if(_constructorCatalog?.selectedId){
-    const suggested=_listedExecutions.get(_constructorCatalog.selectedId);
-    if(suggested && _constructorCatalog.filterSignature!==JSON.stringify([_exercisesCatFilter,[..._exerciseMovementFilter]]))_constructorCatalog.selectedSnapshot=suggested;
+    const suggested=tabFiltered.find(row=>row.id===_constructorCatalog.selectedId&&(row.cat===_constructorCatalog.selectedGroup||_exercisesCatFilter!=='all'))||tabFiltered.find(row=>row.id===_constructorCatalog.selectedId);
+    if(suggested && _constructorCatalog.filterSignature!==JSON.stringify([_exercisesCatFilter,[..._exerciseMovementFilter]])){_constructorCatalog.selectedSnapshot=suggested.executionPreset;_constructorCatalog.selectedGroup=suggested.cat;}
     _constructorCatalog.filterSignature=JSON.stringify([_exercisesCatFilter,[..._exerciseMovementFilter]]);
   }
 
@@ -6591,7 +6630,7 @@ function renderExercisesList(query) {
           <div class="ex-row-delete">${SVG_DEL_EX} Удалить</div>
           <div class="ex-row tappable" data-id="${escHtml(item.ex.id)}"${accentStyle}>
             <span class="ex-row-body">
-              <span class="ex-row-name">${escHtml(item.ex.name)}</span>${executionBadges(_listedExecutions.get(item.ex.id))}${exerciseMovementHtml(item.ex)}
+              <span class="ex-row-name">${escHtml(item.ex.name)}</span>${executionBadges({executionValues:item.ex.executionTags})}${exerciseMovementHtml(item.ex)}
               ${exerciseSessionLink(item.ex.id)}
             </span>
             <span class="ex-row-chevron">${SVG_CHEVRON}</span>${exercisePickTarget(item.ex)}${exerciseLibraryButton(item.ex)}
@@ -6639,7 +6678,7 @@ function renderExercisesList(query) {
   }));
   exercisesScroll.querySelectorAll('.ex-row[data-id]').forEach(row=>row.addEventListener('click',()=>{
     if(_exListEditMode){exitExListEditMode();return;}
-    if(!_constructorCatalog)openExerciseDetail(row.dataset.id,'exercises',{executionSnapshot:_listedExecutions.get(row.dataset.id)});
+    if(!_constructorCatalog)openExerciseDetail(row.dataset.id,'exercises',{executionSnapshot:_listedExecutions.get(JSON.stringify([row.dataset.id,row.closest('.ex-row-wrap').dataset.cat]))});
   }));
 
   if (_constructorCatalog) {
@@ -6714,7 +6753,7 @@ function wireExRowSwipe(wrap, userId, catalog) {
       const ex = DATA.libraryExercises(userId,catalog).find(e => e.id === exId);
       if (ex) ExerciseDetailPage.confirmRemoval(ex,'exercises',{catalog,container:screenExercises,isCurrent:current});
     } else if (dx >= DEL) {
-      openExerciseForm(exId,{catalog});
+      openExerciseForm(exId,{catalog,executionSnapshot:_listedExecutions.get(JSON.stringify([exId,wrap.dataset.cat]))});
     }
   };
   row.addEventListener("pointerup", settle);
@@ -6760,7 +6799,7 @@ function exerciseRowsOrder(userId, catalog, category) {
       }
     }
   }
-  return ids;
+  return [...new Set(ids)];
 }
 
 function wireExRowGesture(wrap) {
@@ -6886,7 +6925,22 @@ function moveExDrag(pointerY) {
 }
 async function saveExerciseDrop(d){
   const {wrap,userId,catalog}=d,id=wrap.dataset.id,cat=wrap.parentElement.querySelector('.ex-group').dataset.cat;
-  const changes=wrap.dataset.cat===cat?[]:[{id,patch:{cat}}];
+  const changes=[];
+  if(wrap.dataset.cat!==cat){
+    const ex=DATA.libraryExercises(userId,catalog).find(item=>item.id===id);
+    if(!ex)return;
+    const from=wrap.dataset.cat,patch={};
+    if(ex.cat===from)patch.cat=cat;
+    const descriptions=ex.atlas?.executionDescriptions;
+    if(Object.values(descriptions?.variants||{}).some(rule=>rule.groups?.includes(from))){
+      const variants={...descriptions.variants};
+      for(const [key,rule] of Object.entries(variants)){
+        if(rule.groups?.includes(from))variants[key]={...rule,groups:[...new Set(rule.groups.map(g=>g===from?cat:g))]};
+      }
+      patch.atlas={...ex.atlas,executionDescriptions:{...descriptions,variants}};
+    }
+    if(Object.keys(patch).length)changes.push({id,patch});
+  }
   const order=exerciseRowsOrder(userId,catalog,cat);
   if(catalog)await saveSharedExercises(changes,order);
   else{
@@ -6947,7 +7001,8 @@ function openExerciseDetail(exerciseId, returnScreen = "exercises", navigationOp
   const userId = DATA.getCurrentUser();
   const fromCatalog = navigationOptions.scope ? navigationOptions.scope === "catalog" : (returnScreen === "exercises" && exerciseCatalogSource()) || (returnScreen === "exerciseReference" && (['movement','muscle'].includes(_referenceState.page) ? (_referenceState.exerciseScope || _referenceState.scope) : _referenceState.scope) === "catalog");
   const rawExercise = navigationOptions.previewExercise || DATA.libraryExercises(userId,fromCatalog).find(e => e.id === exerciseId);
-  const snapshot = rawExercise && (navigationOptions.executionSnapshot || executionForExercise(userId,rawExercise));
+  let snapshot = rawExercise && (navigationOptions.executionSnapshot || executionForExercise(userId,rawExercise));
+  if(rawExercise?.atlas?.executionDescriptions?.baseRemoved && returnScreen!=='workout')snapshot=definitionSnapshot(rawExercise,snapshot.executionValues);
   const resolved = rawExercise && ExerciseDescriptions.resolve(rawExercise,snapshot,snapshot.executionValues || []);
   const ex = resolved?.exercise;
   if (!ex) return false;
@@ -7595,7 +7650,7 @@ function referenceMovementExercises(data, scope = _referenceState.exerciseScope 
   const pool=(scope===s.scope?data:referenceData(scope)).exercises;
   const mapped=(group,moves,muscleName)=>pool.flatMap(ex=>{
     const result=ExerciseDescriptions.forFilter(ex,group,moves,muscleName);
-    return result?[{...ex,cat:group||result.groups[0]||ex.cat,executionPreset:result.snapshot}]:[];
+    return result?[{...ex,cat:group||result.groups[0]||ex.cat,executionPreset:result.snapshot,executionTags:result.tags}]:[];
   });
   if(s.page==='group')return mapped(s.name,new Set());
   const item = data[kind].find(x => x.name === s.name);
@@ -7690,7 +7745,7 @@ function referenceExerciseBranch(data) {
       `class="movement-group-chip movement-exercise-group" title="${escHtml(ex.cat)}" data-ref-scope="${scope}"`)
       : `<span class="movement-group-chip movement-exercise-group">${categoryBody}</span>`;
     return '<article class="movement-exercise-card">'
-      + referenceAction('exercise', ex.id, ex.name, `<b>${escHtml(ex.name)}</b>${executionBadges(ex.executionPreset)}`, `class="movement-exercise-open" title="${escHtml(ex.name)}"`)
+      + referenceAction('exercise', ex.id, ex.name, `<b>${escHtml(ex.name)}</b>${executionBadges({executionValues:ex.executionTags})}`, `class="movement-exercise-open" title="${escHtml(ex.name)}"`)
       + `<div class="movement-exercise-footer">${category}${membership}`
       + `<span class="movement-exercise-ago">${escHtml(exerciseAgo(ex.id) || 'Ещё не выполнялось')}</span></div>`
       + (s.page === 'group' && s.editGroup && referenceEditable() ? referenceAction('remove-exercise',ex.id,`Убрать из группы: ${ex.name}`,`${referenceIcon('minus')}<span>Убрать из группы</span>`,'class="group-member-remove"') : '') + '</article>';

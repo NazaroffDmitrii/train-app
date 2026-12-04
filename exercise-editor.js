@@ -24,7 +24,7 @@
     return draft.base[kind];
   }
   function setField(kind,value){
-    if(!contextKey){
+    if(!contextKey || draft.baseRemoved && ['name','groups','level'].includes(kind) && !baseField(kind)?.length){
       if(kind==='name')draft.name=value;
       else if(kind==='groups')draft.cat=value[0]||'';
       else if(kind==='level')draft.level=value;
@@ -48,7 +48,7 @@
   function fromExercise(ex){
     const a=ex.atlas||{};const snap=executionForExercise(DATA.getCurrentUser(),ex);
 
-    return {id:ex.id,name:ex.name,cat:ex.cat||'',level:a.level||'',format:ex.type==='run'?'run':'strength',parameters:clone(snap?.executionParameters||a.executionParameters||[]),variants:ExerciseDescriptions.variants(ex),base:ExerciseDescriptions.base(ex),extra:{equipment:a.equipment||'',media:ex.media||'',reference:a.referenceUrl||'',tip:ex.tip||''},original:clone(ex)};
+    return {id:ex.id,name:ex.name,cat:ex.cat||'',level:a.level||'',format:ex.type==='run'?'run':'strength',baseRemoved:!!a.executionDescriptions?.baseRemoved,parameters:clone(snap?.executionParameters||a.executionParameters||[]),variants:ExerciseDescriptions.variants(ex),base:ExerciseDescriptions.base(ex),extra:{equipment:a.equipment||'',media:ex.media||'',reference:a.referenceUrl||'',tip:ex.tip||''},original:clone(ex)};
   }
   function newDraft(){return {id:'e_own_'+crypto.randomUUID(),name:'',cat:'',level:'',format:'strength',parameters:[],variants:{},base:{muscles:[],movement:[],technique:'',mistakes:[],features:[],restrictions:''},extra:{equipment:'',media:'',reference:'',tip:''},original:{atlas:{}}};}
   const serialized=value=>{const copy=clone(value);for(const key of Object.keys(copy.variants))if(!Object.keys(copy.variants[key]).length)delete copy.variants[key];return JSON.stringify(copy);};
@@ -116,14 +116,7 @@
     const available=[...new Set([...choices,...current])];
     const buttons=available.map(value=>
       `<button type="button" data-class-value="${E(value)}" aria-pressed="${current[0]===value}">${E(kind==='level'?(LEVEL_LABELS[value]||value):value)}</button>`).join('');
-    let extra='';
-    if(kind==='groups'&&contextKey){
-      const others=available.filter(value=>value!==current[0]).map(value=>
-        `<button type="button" data-other-group="${E(value)}" aria-pressed="${current.includes(value)}">${E(value)}</button>`).join('');
-      const priority=current.map(value=>`<label><input type="checkbox" data-group-priority="${E(value)}" ${variant().preferredGroups?.includes(value)?'checked':''}>Показывать первым в группе «${E(value)}»</label>`).join('');
-      extra='<details class="more-moves group-placement"><summary>Размещение в группах'+icon('down')+'</summary><div class="class-options">'+others+'</div>'+priority+'</details>';
-    }
-    return '<div class="class-options">'+buttons+'</div>'+extra;
+    return '<div class="class-options">'+buttons+'</div>';
   }
   function errorsHtml(){return effective('mistakes').map((m,n)=>`<article class="xe-entry" data-entry="mistakes"><div class="xe-entry-bar"><span>Ошибка ${n+1}</span><div class="xe-row-actions"><button type="button" data-delete-error="${n}" aria-label="Удалить ошибку ${n+1}">×</button></div></div>${field('Ошибка',`xe-error-${n}`,m.problem,'Что происходит при неправильном выполнении',true)}${field(icon('check')+'Исправление',`xe-fix-${n}`,m.correction,'Что сделать иначе',true,'xe-fix-input')}</article>`).join('')+`<button type="button" class="xe-soft-button" data-add-error>${icon('plus')}Добавить ошибку</button>`;}
   function featuresHtml(){return effective('features').map((text,n)=>`<article class="xe-entry" data-entry="features"><div class="xe-entry-bar"><span>Особенность ${n+1}</span><div class="xe-row-actions"><button type="button" data-delete-feature="${n}" aria-label="Удалить особенность ${n+1}">×</button></div></div>${field('Полный текст',`xe-feature-${n}`,text,'Одна особенность — одна карточка',true)}</article>`).join('')+`<button type="button" class="xe-soft-button" data-add-feature>${icon('plus')}Добавить особенность</button>`;}
@@ -145,6 +138,9 @@
     return `<div class="xe-role-selected">${chips}<button type="button" class="cell-plus" data-pick="movement" aria-label="Добавить движения" aria-expanded="false">${icon('plus')}<span>Добавить движения</span></button></div>`;
   }
   function addButton(attr,label){return `<button type="button" class="add-control" ${attr}>${icon('plus')}${label}</button>`;}
+  function hasOtherExecution(index){
+    return draft.parameters.some((p,i)=>i!==index && p.name.trim() && p.options.some(v=>v.trim()));
+  }
   function paramsHtml(){
     const rows=editingParameters?draft.parameters.map((p,n)=>{
       const options=p.options.length?p.options:[''];
@@ -154,10 +150,10 @@
         if(j<options.length-1)return cell;
         return `<div class="parameter-last">${cell}<button type="button" class="add-control parameter-plus" data-add-param-value="${n}" aria-label="Добавить параметр"${options.length>=20?' disabled':''}>${icon('plus')}</button></div>`;
       }).join('');
-      return `<div class="xe-param-row parameter-group" data-param-row><div class="parameter-name"><input class="xe-input" data-param-name aria-label="Название варианта выполнения" placeholder="Название" maxlength="80" value="${E(p.name)}"><button type="button" class="parameter-remove" data-delete-param="${n}" aria-label="Удалить вариант выполнения"></button></div>
+      return `<div class="xe-param-row parameter-group" data-param-row><div class="parameter-name"><input class="xe-input" data-param-name aria-label="Название варианта выполнения" placeholder="Название" maxlength="80" value="${E(p.name)}"><button type="button" class="parameter-remove" data-delete-param="${n}" aria-label="Удалить вариант выполнения" ${draft.baseRemoved&&!hasOtherExecution(n)?'hidden':''}></button></div>
         <div class="parameter-cells">${cells}</div></div>`;
     }).join('')+addButton('data-preset="custom"'+(draft.parameters.length>=12?' disabled':''),'Добавить вариант выполнения'):null;
-    return ExerciseDetailPage.parameterControls(draft.parameters,context,{editor:true,fields:rows,selectable:selectableOption});
+    return ExerciseDetailPage.parameterControls(draft.parameters,context,{editor:true,fields:rows,selectable:selectableOption,baseRemoved:draft.baseRemoved,canRemoveBase:hasOtherExecution(-1)});
   }
   // Descriptions use option text as a storage key. Keep the last unambiguous
   // keys while the user clears a field or types through a sibling's name.
@@ -197,7 +193,7 @@
       if(p.defaultValue===value)delete p.defaultValue;
       keys.forEach(key=>delete draft.variants[key]);
       if(context.some(v=>v.id===p.id&&v.value===value)){
-        context=context.filter(v=>v.id!==p.id);contextKey=context.length?keyFor(context):'';render(root.querySelector('.xe-body').scrollTop);
+        selectContext(context.filter(v=>v.id!==p.id));
       }else refreshParameters();
       touch();
     };
@@ -269,7 +265,7 @@
       ${section('groups',classificationContent('groups'))}${section('level',classificationContent('level'))}
       <p class="xe-error" data-cat-error hidden>Выберите группу.</p><p class="xe-error" data-level-error hidden>Выберите тип упражнения.</p>
       ${section('movement',movesHtml())}${section('muscles',musclesHtml())}
-      ${descriptionOrder.map(kind=>kind==='additional'?sectionShell(kind,{editing:true,open:false,attr:'data-extra',content:field('Материалы · ссылка','xe-media',effective('media'),'Фото, видео, документ или другая ссылка')+field('Дополнительно','xe-tip',effective('tip'),'Любая дополнительная информация',true)+legacyChoices()}):section(kind,descriptionBody(kind))).join('')}
+      ${descriptionOrder.map(kind=>kind==='additional'?sectionShell(kind,{editing:true,open:false,attr:'data-extra',content:additionalContent()}):section(kind,descriptionBody(kind))).join('')}
     </form></main><footer class="xe-footer"><div class="xe-footer-inner"><div class="xe-footer-actions"><button class="xe-cancel" type="button" data-discard>Отменить</button><button class="xe-save" type="button" data-save>${icon('check')}<span>${pendingNew?'Добавить':'Сохранить'}</span></button></div></div><p class="xe-error" data-general-error hidden></p></footer>`;
     root.style.setProperty('--cat-color',groupColor(effective('groups')[0]));root.prepend(editorHeader());document.body.append(root);
     if(!pendingNew){const editor=root;ExerciseDetailPage.mountRemoval(seed,editorReturn.screen==='exerciseDetail'?editorReturn.returnScreen:editorReturn.screen,{container:editor,catalog:!!editorOptions.catalog,isCurrent:()=>root===editor&&editor.isConnected&&validContext(),onRemoved:()=>{dirty=false;dispose();}});}
@@ -293,37 +289,21 @@
       const input=event.target;
       if(input.matches('[data-param-value]'))input.parentElement.dataset.text=input.value||input.placeholder;
       changed();
-    });root.addEventListener('change',event=>{
-      const value=event.target.dataset.groupPriority;
-      if(value&&validContext()&&contextKey){
-        for(const [key,rule] of Object.entries(draft.variants)){
-          if(key!==contextKey&&!event.target.checked)continue;
-          if(rule.preferredGroups){rule.preferredGroups=rule.preferredGroups.filter(name=>name!==value);if(!rule.preferredGroups.length)delete rule.preferredGroups;}
-        }
-        if(event.target.checked)(variant().preferredGroups||=[]).push(value);
-      }
-      changed();
-    });
-    
+    });root.addEventListener('change',changed);
     const body=root.querySelector('.xe-body');
     root.onclick=event=>{if(!validContext()){dispose();return;}const button=event.target.closest('button');if(!button)return;
       if(button.hasAttribute('data-link-source')){collect();linkSource(root.querySelector('[data-legacy-source]').value);return;}
       if(button.hasAttribute('data-unlink')){collect();variant().sources=variant().sources.filter(id=>id!==button.dataset.unlink);render(body.scrollTop);touch();return;}
-      if(button.hasAttribute('data-class-value')||button.hasAttribute('data-other-group')){
-        const row=button.closest('[data-kind]'),kind=row.dataset.kind,other=button.dataset.otherGroup,value=other||button.dataset.classValue;
+      if(button.hasAttribute('data-class-value')){
+        const row=button.closest('[data-kind]'),kind=row.dataset.kind,value=button.dataset.classValue;
         if(kind==='groups'){
-          const previous=effective(kind);
-          const groups=other?(previous.includes(other)?previous.filter(v=>v!==other):[...previous,other]):[value,...previous.slice(1).filter(v=>v!==value)];
-          setField(kind,groups);
-          if(contextKey&&variant().preferredGroups){variant().preferredGroups=variant().preferredGroups.filter(g=>groups.includes(g));if(!variant().preferredGroups.length)delete variant().preferredGroups;}
-          root.style.setProperty('--cat-color',groupColor(groups[0]));refreshKind('movement');
+          setField(kind,[value]);
+          root.style.setProperty('--cat-color',groupColor(value));refreshKind('movement');
         }else setField(kind,value);
         root.querySelector('.header-fields').innerHTML=headerTags(effective('groups'),effective('level'));
-        const placementOpen=row.querySelector('.group-placement')?.open;
         row.querySelector('.xd-content').innerHTML=classificationContent(kind);
         row.querySelector('[data-count]').textContent=count(kind);
-        if(placementOpen)row.querySelector('.group-placement').open=true;
-        [...row.querySelectorAll(other?'[data-other-group]':'[data-class-value]')].find(b=>(b.dataset.otherGroup||b.dataset.classValue)===value)?.focus({preventScroll:true});
+        [...row.querySelectorAll('[data-class-value]')].find(b=>b.dataset.classValue===value)?.focus({preventScroll:true});
         const key=kind==='level'?'level':'cat';root.querySelector('[data-'+key+'-error]').hidden=true;
         touch();return;
       }
@@ -339,12 +319,23 @@
         form.querySelector('[data-edit-parameters]').focus({preventScroll:true});
         touch();return;
       }
+      if(button.hasAttribute('data-remove-base')){
+        collect();
+        if(!hasOtherExecution(-1))return;
+        confirmRemoval('Удалить базовое выполнение?','',()=>{
+          draft.baseRemoved=true;
+          selectContext(context);
+          if(!draft.name.trim())draft.name=effective('name');
+          if(!draft.cat)draft.cat=effective('groups')[0]||'';
+          if(!draft.level)draft.level=effective('level');
+          touch();
+        });
+        return;
+      }
       if(button.hasAttribute('data-base')||button.hasAttribute('data-parameter')){
         collect();
-        const snapshot=executionSnapshot(draft.parameters,context);
-        context=button.hasAttribute('data-base')?[]:pickExecutionValue(snapshot,button.dataset.parameter,button.dataset.value).executionValues;
-        contextKey=context.length?keyFor(context):'';
-        render(body.scrollTop);
+        const snapshot=executionSnapshot(draft.parameters,context,draft.baseRemoved);
+        selectContext(button.hasAttribute('data-base')?[]:pickExecutionValue(snapshot,button.dataset.parameter,button.dataset.value).executionValues);
         const target=button.hasAttribute('data-base')?form.querySelector('[data-base]'):[...form.querySelectorAll('[data-parameter]')].find(el=>el.dataset.parameter===button.dataset.parameter&&el.dataset.value===button.dataset.value);
         target?.focus({preventScroll:true});return;
       }
@@ -368,6 +359,7 @@
       if(button.hasAttribute('data-delete-param')){
         collect();
         const n=Number(button.dataset.deleteParam),id=draft.parameters[n].id;
+        if(draft.baseRemoved&&!hasOtherExecution(n))return;
         const keys=Object.keys(draft.variants).filter(key=>JSON.parse(key).some(pair=>pair[0]===id));
         const named=draft.parameters[n].name.trim();
         const title=named?'Удалить вариант «'+named+'»?':'Удалить вариант выполнения?';
@@ -375,7 +367,7 @@
         confirmRemoval(title,warning,()=>{
           draft.parameters.splice(n,1);
           keys.forEach(key=>delete draft.variants[key]);
-          if(context.some(v=>v.id===id)){context=context.filter(v=>v.id!==id);contextKey=context.length?keyFor(context):'';render(body.scrollTop);}
+          if(context.some(v=>v.id===id)){selectContext(context.filter(v=>v.id!==id));}
           else refreshParameters();
           touch();
         });
@@ -398,9 +390,36 @@
       const label=form.querySelector('[data-count="'+kind+'"]');if(label)label.textContent=count(kind);
     }
     context.forEach(v=>{v.name=draft.parameters.find(p=>p.id===v.id)?.name||v.name;});
+    if(editingParameters){
+      const removeBase=form.querySelector('[data-remove-base]');
+      if(removeBase)removeBase.hidden=!hasOtherExecution(-1);
+      if(draft.baseRemoved)for(const button of form.querySelectorAll('[data-delete-param]'))button.hidden=!hasOtherExecution(Number(button.dataset.deleteParam));
+    }
     const tags=form.querySelector('.parameter-tags');
     const html=ExerciseDetailPage.parameterTags(context);
     if(tags.innerHTML!==html)tags.innerHTML=html;
+  }
+  function additionalContent(){
+    return field('Материалы · ссылка','xe-media',effective('media'),'Фото, видео, документ или другая ссылка')+field('Дополнительно','xe-tip',effective('tip'),'Любая дополнительная информация',true)+legacyChoices();
+  }
+  function selectContext(values){
+    const body=root.querySelector('.xe-body'),scroll=body.scrollTop;
+    activePanel?.close(false);
+    context=executionSnapshot(draft.parameters,values,draft.baseRemoved).executionValues;
+    contextKey=context.length?keyFor(context):'';
+    root.querySelector('#xe-name').textContent=effective('name');
+    root.querySelector('.header-fields').innerHTML=headerTags(effective('groups'),effective('level'));
+    root.style.setProperty('--cat-color',groupColor(effective('groups')[0]));
+    form.querySelector('.parameter-tags').innerHTML=ExerciseDetailPage.parameterTags(context);
+    refreshParameters();
+    for(const kind of ['groups','level']){
+      const section=form.querySelector('[data-kind="'+kind+'"]');
+      section.querySelector('.xd-content').innerHTML=classificationContent(kind);
+      section.querySelector('[data-count]').textContent=count(kind);
+    }
+    for(const kind of ['movement','muscles',...descriptionOrder.filter(k=>k!=='additional')])refreshKind(kind);
+    form.querySelector('[data-extra] .xd-content').innerHTML=additionalContent();
+    body.scrollTop=scroll;
   }
   function finishParameterEditing(){
     draft.parameters=draft.parameters.filter(p=>!newParameters.has(p.id)||p.name.trim()||p.options.some(v=>v.trim()));
@@ -529,6 +548,7 @@
   function toExercise(){
     const ex=clone(draft.original),a=ex.atlas||={};ex.id=draft.id;ex.name=draft.name.trim();ex.cat=draft.cat;ex.type=draft.format;ex.media=draft.extra.media.trim();ex.tip=draft.extra.tip;
     a.level=({'Глобальное':'global','Региональное':'regional','Локальное':'local'})[draft.level]||draft.level;a.executionParameters=normalizeExecutionParameters(draft.parameters);a.executionDescriptions={...a.executionDescriptions,version:1,variants:JSON.parse(serialized(draft)).variants};
+    if(draft.baseRemoved)a.executionDescriptions.baseRemoved=true;
     a.categories=clone(draft.base.movement);for(const role of ['target','synergist','stabilizer'])a[role]=draft.base.muscles.filter(m=>m.role===role).map(({role,...m})=>({...clone(m),bundles:clone(m.bundles||[]),bundle:m.bundles?.length?m.bundles.join(' · '):m.bundle||''}));
     a.technique=draft.base.technique.trim();ex.steps=a.technique.split('\n').map(s=>s.trim()).filter(Boolean);a.mistakeDetails=draft.base.mistakes.filter(m=>m.problem.trim()).map(m=>({problem:m.problem.trim(),correction:m.correction.trim()}));a.mistakes=a.mistakeDetails.map(m=>m.problem+(m.correction?' Исправление: '+m.correction:''));
     a.features=draft.base.features.map(t=>t.trim()).filter(Boolean);a.differences=a.features[0]||'';a.extra=a.features.slice(1).join('\n\n');a.contraindications=draft.base.restrictions;a.equipment=draft.extra.equipment;a.referenceUrl=draft.extra.reference;return ex;
@@ -548,7 +568,7 @@
       else{if(!DATA.updateOwnExercise(editorUser,id,payload))throw Error('Упражнение больше недоступно');SyncQueue.push('exercise:update',{id});}
       if(root!==editor)return;
       if(!validContext()){dispose();return;}
-      _executionDrafts.set(executionDraftKey(editorUser,id),executionSnapshot(ex.atlas.executionParameters,context));
+      _executionDrafts.set(executionDraftKey(editorUser,id),definitionSnapshot(ex,context));
       const wasNew=pendingNew,onCreated=editorOptions.onCreated;dirty=false;dispose();showToast(wasNew?'Упражнение добавлено':'Упражнение обновлено');
       if(wasNew&&onCreated){onCreated(id);return;}
       renderExercisesList(exercisesSearch.value);
@@ -580,15 +600,13 @@
     const shown=ex&&active==='exerciseDetail'&&ExerciseDetailPage.currentExecution(ex.id,!!options.catalog,user);
     editorReturn.snapshot=shown||null;
     seed=ex;pendingNew=!ex;editingParameters=false;newParameters.clear();
-    const selection=ex&&(shown||executionForExercise(user,ex));
+    const selection=ex&&(options.executionSnapshot||shown||executionForExercise(user,ex));
     const chosen=selection?.executionValues||[];
-    context=executionSnapshot(ex?.atlas?.executionParameters,chosen).executionValues;
+    context=definitionSnapshot(ex,chosen).executionValues;
     contextKey=context.length?keyFor(context):'';draft=ex?fromExercise(ex):newDraft();if(!ex)draft.cat=options.cat||'';
     baseline=serialized(draft);dirty=false;render();
+    for(const section of form.querySelectorAll('.exercise-section'))section.open=true;
     const detail=$('screen-exercise-detail'),reader=$('exd-body');
-    if(active==='exerciseDetail')for(const row of detail.querySelectorAll('.exercise-section[open],section.exercise-section')){
-      const matching=root.querySelector('[data-kind="'+row.dataset.sectionKind+'"]');if(matching)matching.open=true;
-    }
     if(active==='exerciseDetail'&&reader.scrollTop>0){
       const edge=reader.getBoundingClientRect().top;
       const visible=[...reader.querySelectorAll('.exercise-section')].find(el=>el.getBoundingClientRect().bottom>edge+12);

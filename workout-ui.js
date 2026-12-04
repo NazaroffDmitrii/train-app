@@ -31,7 +31,7 @@
       if(links.has(ex.exerciseId))Object.assign(ex,ExerciseDescriptions.mapEntry(ex,links));
       const definition = definitions.find(d => d.id === ex.exerciseId);
       if(!ex.name && definition)ex.name=definition.name;
-      if (!Array.isArray(ex.executionParameters)) Object.assign(ex,executionSnapshot(definition?.atlas?.executionParameters,ex.executionValues));
+      if (!Array.isArray(ex.executionParameters)) Object.assign(ex,definitionSnapshot(definition,ex.executionValues));
       C.prepare(ex,DATA.getExerciseMetric(user,ex.exerciseId));
       if (!ex.movements && definition)ex.movements=ExerciseDescriptions.placement(definition,ex).movements;
       for(const set of ex.sets)if(set.done&&!set.movements)set.movements=definition&&set.executionValues?.length?ExerciseDescriptions.placement(definition,set).movements:[...(ex.movements||[])];

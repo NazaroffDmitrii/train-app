@@ -80,7 +80,7 @@
    const note=document.createElement('p');note.className='source-note';note.textContent=text;note.setAttribute('role','status');header.append(note);
  };
  function wrap(title,nodes,kind,index,selection){
-   const template=document.createElement('template');template.innerHTML=sectionShell(kind,{fallback:title,selection});
+   const template=document.createElement('template');template.innerHTML=sectionShell(kind,{fallback:title,selection,open:kind!=='parameters'});
    const section=template.content.firstElementChild;
    const content=section.querySelector('.xd-content');content.id='xd-section-'+index;content.append(...nodes);
    return section;
@@ -99,7 +99,7 @@
    const labels=values.length?values.map(v=>v.name+' · '+v.value):['Базовое выполнение'];
    return labels.map(label=>`<span>${escHtml(label)}</span>`).join('');
  }
- function parameterControls(definitions,values,{editor=false,fields=null,selectable=()=>true}={}){
+ function parameterControls(definitions,values,{editor=false,fields=null,selectable=()=>true,baseRemoved=false,canRemoveBase=false}={}){
    const editing=fields!==null;
    const toggle=editor?`<button type="button" data-edit-parameters aria-pressed="${editing}" aria-label="${editing?'Завершить редактирование вариантов':'Редактировать варианты выполнения'}">${cardIcon(editing?'check':'pencil')}</button>`:'';
    const choices=editing?fields:definitions.map(p=>{
@@ -110,12 +110,14 @@
      }).join('');
      return `<div class="parameter-group" role="group" aria-label="${escHtml(p.name||'Название')}"><div class="parameter-title">${escHtml(p.name||'Название')}</div><div class="parameter-options">${buttons}</div></div>`;
    }).join('');
-   return `<div class="parameter-toolbar"><button type="button" data-base aria-pressed="${!values.length}">Базовое выполнение</button>${toggle}</div>${choices}`;
+   const remove=editing?`<button type="button" class="parameter-remove" data-remove-base aria-label="Удалить базовое выполнение" ${canRemoveBase?'':'hidden'}></button>`:'';
+   const base=baseRemoved?'':`<div class="parameter-base"><button type="button" data-base aria-pressed="${!values.length}">Базовое выполнение</button>${remove}</div>`;
+   return `${base||toggle?`<div class="parameter-toolbar">${base}${toggle}</div>`:''}${choices}`;
  }
  function parameters(ex,catalog,returnScreen,options,current){
    const host=document.createElement('div');
    host.className='card-parameters';
-   host.innerHTML=parameterControls(current.executionParameters||[],current.executionValues||[]);
+   host.innerHTML=parameterControls(current.executionParameters||[],current.executionValues||[],{baseRemoved:current.requiresVariant});
    function apply(value){
      if(options.onExecutionChange){options.onExecutionChange(value);return;}
      if(_constructorCatalog?.selectedId===ex.id)_constructorCatalog.selectedSnapshot=value;
@@ -133,7 +135,7 @@
      }
      body.scrollTop=scroll;
    }
-   host.querySelector('[data-base]').onclick=()=>apply(executionSnapshot(current.executionParameters));
+   host.querySelector('[data-base]')?.addEventListener('click',()=>apply(executionSnapshot(current.executionParameters)));
    wireExecutionControls(host,()=>current,apply);
    return host;
  }
@@ -201,7 +203,7 @@
      }catch(error){const message=dialog.querySelector('.xd-editor-error');message.textContent='Не удалось удалить: '+error.message;message.hidden=false;confirm.disabled=false;}
    };
  }
- const fieldLabels={...sectionNames,name:'Название',groups:'Группа',level:'Тип упражнения',tip:'Дополнительно',
+ const fieldLabels={...sectionNames,baseExecution:'Базовое выполнение',name:'Название',groups:'Группа',level:'Тип упражнения',tip:'Дополнительно',
    media:'Материалы',variants:'Описания вариантов',equipment:'Оборудование',load:'Нагрузка',reference:'Источник',
    family:'Группа вариантов',variation:'Название варианта',movementGroup:'Группа движений',format:'Формат'};
  function describeField(key,value){
@@ -400,9 +402,5 @@
    stopDetailLine?.();stopDetailLine=trackSectionLine(tree);
    body.scrollTop=0;
  }
- document.addEventListener('click',event=>{
-   if(event.detail&&event.target.closest('.exercise-section>summary')&&
-      !event.target.closest('.xd-node,.xd-heading-title,summary>svg'))event.preventDefault();
- });
  window.ExerciseDetailPage={parameterTags,parameterControls,trackSectionLine,decisionDialog,currentExecution,decorate,mountRemoval,confirmRemoval,cardIcon,sectionShell,descriptionOrder,fillCardHeader,headerTags,libraryTabs};
 })();

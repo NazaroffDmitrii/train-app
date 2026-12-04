@@ -404,7 +404,7 @@
       const tpl = DATA.createBlankTemplate(uid, name);
       const exList = d.items.map(it => ({
         exerciseId: it.exId,
-        ...(it.execution||executionSnapshot(definitions.get(it.exId)?.atlas?.executionParameters)),
+        ...(it.execution||definitionSnapshot(definitions.get(it.exId))),
         sets: Array.from({ length: Math.max(1, +it.sets || 1) }, () => ({ weight: "", reps: repsToNum(it.reps) })),
       }));
       DATA.updateTemplateExercises(uid, tpl.id, exList);
