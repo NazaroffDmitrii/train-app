@@ -884,12 +884,10 @@ html:not(.keyboard-navigation) :is(input,textarea,[contenteditable]):focus {outl
 
 /* The badges form one row in the card grid, wrapping independently of the date. */
 .exercise-parameter-tags {display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 6px;min-width:0;max-width:100%;margin-top:8px;grid-column:1/-1}
-.exercise-parameter-tags>.execution-badge {flex:0 0 auto;width:fit-content;max-width:100%;box-sizing:border-box;line-height:1.35}
+.exercise-parameter-tags>.execution-badge {flex:0 1 auto;width:fit-content;max-width:100%;box-sizing:border-box;padding:4px 8px;border-radius:7px;line-height:1.45}
+.exercise-parameter-tags .execution-badge-name {font-weight:650;padding-inline-end:7px;margin-inline-end:3px;border-inline-end:1px solid color-mix(in srgb,currentColor 25%,transparent)}
 #screen-exercises .ex-category-panel .ex-row:has(.exercise-moves):has(.exercise-session-link) .exercise-parameter-tags {grid-row:3}
 #exd-body .xd-section .exd-chip:has(small),.xe .xe-role-muscle>div:first-child:has(:is(small,[data-edit-bundles])),
 .xd-section-heading:has(.xd-section-parameters:not([hidden])),.xd-section-parameters {align-items:baseline}
 #exd-body .exd-chip>svg:last-child,.xd-section-heading>svg {align-self:center}
 .xe .xe-role-muscle>div>[data-edit-bundles] {display:inline-block}
-.card-header .card-classification :is(.xd-group,.xd-type) {align-self:baseline}
-.card-header .xd-group.movement-group-chip {align-items:baseline}
-.card-header .xd-group svg {align-self:center}

@@ -115,8 +115,20 @@ const ExerciseDescriptions = (() => {
   return matches.length?{...matches[0],tags:executionGroupTags(matches)}:null;
  }
  function executionGroupTags(matches){
-  return matches.filter(({snapshot})=>snapshot.executionValues.length).map(({snapshot})=>
-   snapshot.executionValues.map(v=>v.name+' · '+v.value).join(' / '));
+  const groups=new Map();
+  for(const {snapshot} of matches){
+   const values=snapshot.executionValues;
+   if(!values.length)continue;
+   const last=values.at(-1),conditions=values.slice(0,-1);
+   // Keep combinations distinct when their other selected parameters differ.
+   const key=JSON.stringify([conditions.map(v=>[v.id,v.value]),last.id]);
+   if(!groups.has(key)){
+    const name=[...conditions.map(v=>v.name+' · '+v.value),last.name].join(' / ');
+    groups.set(key,{name,values:new Set()});
+   }
+   groups.get(key).values.add(last.value);
+  }
+  return [...groups.values()].map(({name,values})=>({name,values:[...values]}));
  }
  function groupRows(ex,group,moves){
   const rows=new Map();
@@ -6101,7 +6113,9 @@ function executionBadges(snapshot){
 }
 function executionTagList(tags) {
   if(!tags?.length)return '';
-  return `<span class="exercise-parameter-tags">${tags.map(label=>`<span class="execution-badge">${escHtml(label)}</span>`).join('')}</span>`;
+  return `<span class="exercise-parameter-tags">${tags.map(({name,values})=>
+    `<span class="execution-badge"><span class="execution-badge-name">${escHtml(name)}</span> ${escHtml(values.join(', '))}</span>`
+  ).join('')}</span>`;
 }
 function executionSummaryHtml(ex) {
   const values = copyExecutionSnapshot(ex).executionValues || [];
