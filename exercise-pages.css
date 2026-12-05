@@ -285,18 +285,18 @@
   --menu-width:148px; --menu-border:1px;
   --menu-icon-rail:13px; --menu-duration:260ms; --menu-ease:cubic-bezier(.22,.8,.25,1);
 }
-:is(#screen-exercises,#screen-exercise-reference).with-section-menu .exercises-header {
+:is(#screen-exercises,#screen-exercise-reference,#screen-templates).with-section-menu .exercises-header {
   --hit-size:48px; --disc-size:var(--nav-disc); --hit-inset:calc((var(--hit-size) - var(--disc-size)) / 2);
   --nav-gutter:calc(var(--exercise-rail) - var(--hit-inset));
   position:relative; z-index:5; overflow:visible;
   /* The visible disc starts at the same height as the Templates back button. */
   padding:calc(var(--page-header-top) - var(--hit-inset)) var(--nav-gutter) 4px;
 }
-:is(#screen-exercises,#screen-exercise-reference).with-section-menu .exercises-header-top {align-items:center;gap:8px;min-height:48px;}
+:is(#screen-exercises,#screen-exercise-reference,#screen-templates).with-section-menu .exercises-header-top {align-items:center;gap:8px;min-height:48px;}
 #screen-exercises .exercise-list-heading {flex:1;min-width:0;}
 #screen-exercises .exercise-library-caption {display:none;}
 .with-section-menu :is(.exercise-list-heading,.reference-header-heading) {text-align:center;}
-:is(#screen-exercises,#screen-exercise-reference).with-section-menu .exercises-header-title {
+:is(#screen-exercises,#screen-exercise-reference,#screen-templates).with-section-menu .exercises-header-title {
   margin:0;font-family:ui-rounded,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   font-size:clamp(16px,5vw,20px);font-weight:590;letter-spacing:-.035em;line-height:1.13;
   color:var(--movement-text);
@@ -304,15 +304,15 @@
 #screen-exercise-reference.with-section-menu .reference-page-summary:not([hidden]) {
   display:block;margin:2px 0 0;font-size:11px;line-height:14px;font-weight:450;color:var(--movement-muted);
 }
-:is(#screen-exercises,#screen-exercise-reference).with-section-menu :is(#exercises-back-btn,#exercise-reference-back) {
+:is(#screen-exercises,#screen-exercise-reference,#screen-templates).with-section-menu :is(#exercises-back-btn,#exercise-reference-back,#templates-back-btn) {
   position:relative;isolation:isolate;width:48px;min-width:48px;height:48px;border:0;padding:0;background:transparent;
   display:grid;place-items:center;color:var(--movement-accent);box-shadow:none;transform:none;
 }
-.with-section-menu :is(#exercises-back-btn,#exercise-reference-back)::before {
+.with-section-menu :is(#exercises-back-btn,#exercise-reference-back,#templates-back-btn)::before {
   content:"";position:absolute;inset:var(--hit-inset);z-index:-1;border-radius:50%;
   background:var(--movement-circle);border:1px solid var(--movement-card-border);
 }
-#screen-exercises.with-section-menu .exercise-library-caption {
+:is(#screen-exercises,#screen-templates).with-section-menu .exercise-library-caption {
   display:block;margin:0 0 2px;font-size:11px;line-height:14px;font-weight:450;color:var(--movement-muted);
 }
 #screen-exercises.with-section-menu {--movement-header-end:calc(var(--safe-top) + 64px);}
@@ -643,7 +643,7 @@
 }
 button.nav-disc::after,.xe .card-toolbar :is(.card-back,.card-action)::after {content:"";position:absolute;inset:min(-3px,calc((var(--nav-disc) - 48px)/2));border-radius:50%;}
 :is(.screen,.xe,#settings-modal-backdrop) button.nav-disc svg,.xe .card-toolbar :is(.card-back,.card-action) svg {width:var(--nav-symbol)!important;height:var(--nav-symbol)!important;stroke-width:1.7;}
-.with-section-menu :is(#exercises-back-btn,#exercise-reference-back)::before {inset:0;}
+.with-section-menu :is(#exercises-back-btn,#exercise-reference-back,#templates-back-btn)::before {inset:0;}
 :is(#screen-exercise-detail.xd-view,.xe) .card-header .card-toolbar {
   grid-template-columns:var(--nav-disc) minmax(0,1fr) var(--nav-disc);row-gap:2px;
   padding-top:calc(var(--safe-top,0px) + 4px);padding-bottom:9px;
@@ -716,10 +716,10 @@ button.nav-disc::after,.xe .card-toolbar :is(.card-back,.card-action)::after {co
 /* Swiping or focusing an inner carousel must not shift the whole card. */
 .app:has(#screen-exercise-detail.active) {overflow:clip;}
 /* Keep the visible left disc centred in the same 48px slot as the menu. */
-:is(#screen-exercises,#screen-exercise-reference).with-section-menu button.nav-disc {
+:is(#screen-exercises,#screen-exercise-reference,#screen-templates).with-section-menu button.nav-disc {
   margin-inline:var(--hit-inset);padding:0;
 }
-:is(#screen-exercises,#screen-exercise-reference).with-section-menu button.nav-disc::before {inset:0;}
+:is(#screen-exercises,#screen-exercise-reference,#screen-templates).with-section-menu button.nav-disc::before {inset:0;}
 
 /* The title lines share the space between the controls, then the whole column. */
 :is(#screen-exercise-detail.xd-view,.xe) .card-header .card-toolbar {
@@ -894,3 +894,31 @@ html:not(.keyboard-navigation) :is(input,textarea,[contenteditable]):focus {outl
 .xd-section-heading:has(.xd-section-parameters:not([hidden])),.xd-section-parameters {align-items:baseline}
 #exd-body .exd-chip>svg:last-child,.xd-section-heading>svg {align-self:center}
 .xe .xe-role-muscle>div>[data-edit-bundles] {display:inline-block}
+
+#screen-templates .exercise-list-heading {flex:1;min-width:0;}
+#templates-nav {--menu-width:190px;}
+#templates-nav .ex-nav-options button {background:transparent;}
+#templates-nav .ex-nav-options button:active {background:var(--movement-selected);}
+.tpl-toolbar {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px var(--exercise-rail) 5px;}
+.tpl-toolbar > div {display:flex;gap:5px;}
+.tpl-toolbar button,.tpl-group-plan {border:1px solid var(--movement-card-border);border-radius:18px;background:var(--movement-circle);color:var(--movement-muted);padding:7px 11px;font-size:12px;}
+.tpl-toolbar button[aria-pressed=true] {background:var(--movement-target);color:var(--movement-target-text);border-color:var(--movement-target-border);}
+.tpl-toolbar[hidden] {display:none;}
+#templates-scroll {padding-inline:var(--exercise-rail);}
+.tpl-ungrouped-list {display:grid;gap:9px;}
+.tpl-group-plan {display:flex;align-items:center;gap:5px;color:var(--movement-accent);padding:4px 9px;}
+.tpl-group-plan svg {width:13px;height:13px;}
+.tpl-group-head .tpl-group-title {min-width:0;overflow-wrap:anywhere;}
+.tpl-card-head .tpl-drag-handle {border:0;padding:0;width:32px;height:36px;flex:none;display:grid;place-items:center;background:transparent;color:var(--movement-muted);cursor:grab;touch-action:none;}
+.tpl-drag-handle svg {width:16px;height:16px;}
+.tpl-card-wrap.tpl-drop-target {outline:2px solid var(--movement-accent);outline-offset:-2px;}
+.tpl-card-wrap.tpl-drag-source {opacity:.55;}
+.tpl-list .tpl-generate-btn {justify-content:flex-start;}
+#screen-constructor .rp-days > div,.rp-day-chips {overflow-x:auto;}
+#screen-constructor .rp-days button {min-width:34px;}
+.rp-day-heading .rp-day-name {min-width:0;flex:1;color:inherit;font:inherit;border:0;background:transparent;}
+.rp-day-heading .rp-day-name:focus {outline:1px solid var(--day-color);}
+.rp-day-card .tpl-run-editor {padding:12px;}
+
+#constructor-step[hidden],#constructor-group[hidden] {display:none;}
+#constructor-group {display:block;font-size:12px;color:var(--sg-muted);overflow-wrap:anywhere;}

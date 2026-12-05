@@ -4719,40 +4719,38 @@ button.btn-chip[id$="back-btn"] svg,#settings-back svg { width:19px; height:19px
   </section>
 
   <!-- ===== ЭКРАН: список шаблонов (раздел 5 спецификации) ===== -->
-  <section id="screen-templates" class="screen screen-templates slide-right">
+  <section id="screen-templates" class="screen screen-templates with-section-menu slide-right">
     <div class="exercises-header templates-header">
       <div class="exercises-header-top">
-        <button class="nav-disc btn-chip" id="templates-back-btn">
+        <button class="nav-disc btn-chip" id="templates-back-btn" aria-label="Назад">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
         </button>
-        <div class="exercises-header-title">Шаблоны</div>
-        <div class="tpl-header-actions">
-          <button class="tpl-filter-btn" id="templates-filter-btn" type="button" aria-expanded="false">
-            <span id="templates-filter-label">Все</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg>
-          </button>
-          <button class="nav-disc tpl-header-add" id="templates-add-btn" type="button" aria-label="Добавить шаблон">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-          </button>
-          <div class="tpl-add-menu" id="templates-add-menu" hidden>
-            <button class="tpl-add-menu-item" type="button" data-template-add="template">Шаблон</button>
-            <button class="tpl-add-menu-item" type="button" data-template-add="group">Группу</button>
-          </div>
-          <div class="tpl-filter-menu" id="templates-filter-menu" hidden>
-            <div class="tpl-menu-label">ПОКАЗАТЬ</div>
-            <button class="tpl-menu-item" type="button" data-template-filter="all"><span class="tpl-menu-check"></span>Все</button>
-            <button class="tpl-menu-item" type="button" data-template-filter="strength"><span class="tpl-menu-check"></span>Силовые</button>
-            <button class="tpl-menu-item" type="button" data-template-filter="run"><span class="tpl-menu-check"></span>Бег</button>
-            <div class="tpl-menu-rule"></div>
-            <div class="tpl-menu-label">ВИД</div>
-            <button class="tpl-menu-item" type="button" data-template-view="list"><span class="tpl-menu-check"></span>Списком</button>
-            <button class="tpl-menu-item" type="button" data-template-view="groups"><span class="tpl-menu-check"></span>По группам</button>
-          </div>
+        <div class="exercise-list-heading">
+          <div class="exercise-library-caption">Моя библиотека</div>
+          <div class="exercises-header-title" id="templates-title">Шаблоны</div>
+        </div>
+        <div class="ex-nav-anchor" id="templates-nav">
+          <button type="button" class="ex-nav-trigger" id="templates-add-btn" aria-controls="templates-add-menu" aria-expanded="false" aria-label="Действия с шаблонами"><span class="ex-nav-mark" aria-hidden="true"></span></button>
+          <div class="ex-nav-shell"><div class="ex-nav-sheet">
+            <div class="ex-nav-title">Шаблоны</div>
+            <div class="ex-nav-options" id="templates-add-menu" role="group" aria-label="Действия с шаблонами" inert>
+              <button type="button" data-template-add="template"><span aria-hidden="true">＋</span><span class="ex-nav-label">Добавить шаблон</span></button>
+              <button type="button" data-template-add="group"><span aria-hidden="true">＋</span><span class="ex-nav-label">Создать группу</span></button>
+              <button type="button" id="templates-archive-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8h16v12H4zM3 4h18v4H3zM9 12h6"/></svg><span class="ex-nav-label">Архив</span></button>
+            </div>
+          </div></div>
         </div>
       </div>
     </div>
+    <div class="tpl-toolbar" id="templates-toolbar">
+      <div role="group" aria-label="Тип шаблона">
+        <button type="button" data-template-filter="all">Все</button>
+        <button type="button" data-template-filter="strength">Силовые</button>
+        <button type="button" data-template-filter="run">Бег</button>
+      </div>
+      <button type="button" id="templates-view-btn" aria-label="Отображать по группам">По группам</button>
+    </div>
     <div class="exercises-scroll" id="templates-scroll"></div>
-    <button class="exercises-float-done" id="templates-done-btn">Готово</button>
   </section>
 
   <!-- ===== ЭКРАН: конструктор тренировок ===== -->
@@ -4761,7 +4759,7 @@ button.btn-chip[id$="back-btn"] svg,#settings-back svg { width:19px; height:19px
       <button class="nav-disc btn-chip" id="constructor-back-btn" type="button" aria-label="Назад">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
       </button>
-      <div class="sg-heading"><h1 id="constructor-title">Параметры</h1></div>
+      <div class="sg-heading"><small id="constructor-group" hidden></small><h1 id="constructor-title">Параметры</h1></div>
       <div class="sg-step" id="constructor-step" aria-label="Этап генерации"></div>
     </div>
     <div class="exercises-scroll" id="constructor-scroll"></div>

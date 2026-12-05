@@ -1410,9 +1410,8 @@ const DATA = (() => {
 
     // Создать пустой шаблон с нуля (п.7) — состав упражнений добавляется потом
     // на экране редактирования шаблона.
-    createBlankTemplate(userId, name, type = "strength") {
-      const list = this.getTemplates(userId);
-      const tpl = {
+    newTemplate(name, type = "strength") {
+      return {
         id: `t_${crypto.randomUUID()}`,
         name: (name || "").trim() || "Новый шаблон",
         type: type === "run" ? "run" : "strength",
@@ -1421,6 +1420,10 @@ const DATA = (() => {
         exercises: [],
         ...(type === "run" ? { runType: "easy", distance: null, duration: null, pace: null, cadence: null, heartRate: null } : {}),
       };
+    },
+    createBlankTemplate(userId, name, type = "strength") {
+      const list = this.getTemplates(userId);
+      const tpl = this.newTemplate(name, type);
       list.unshift(tpl);
       this.saveTemplates(userId, list);
       return tpl;
@@ -1896,6 +1899,7 @@ function setupTemplateCarousel(carousel, options = {}) {
     }
   };
   const onTouchStart = event => {
+    if (event?.target?.closest?.(".tpl-drag-handle")) return;
     const touch = event?.touches?.length === 1 ? event.touches[0] : null;
     state.nativeTouch = touch ? {x:touch.clientX, y:touch.clientY, lastX:touch.clientX, lastY:touch.clientY,
       index:templateCarouselIndex(carousel)} : null;
@@ -3107,8 +3111,11 @@ function goToScreen(name, opts = {}) {
   if (name === "exerciseReference") renderExerciseReference();
   if (name === "history")  { initHistoryScreen(); }
   if (name === "stats")    { if (!opts.resumeSelection) initStatsScreen(); }
-  if (name === "templates") { if (!opts.resumeSelection) initTemplatesScreen(); }
-  if (name === "constructor" && window.CONSTRUCTOR) { CONSTRUCTOR.init({ resume: !!opts.resumeConstructor }); }
+  if (name === "templates" && !opts.resumeSelection) {
+    if (opts.savedGroup) { _tplView = "groups"; _tplFilter = "all"; _tplOpenId = null; }
+    initTemplatesScreen();
+  }
+  if (name === "constructor" && window.CONSTRUCTOR) { CONSTRUCTOR.init({ resume: !!opts.resumeConstructor, templateId: opts.templateId }); }
 }
 
 // Гигиена на каждый вход в профиль — и при явном выборе на экране профилей,
@@ -10077,15 +10084,12 @@ const nameModalTitle     = $("name-modal-title");
 const nameModalInput     = $("name-modal-input");
 const nameModalConfirm   = $("name-modal-confirm");
 
-let _tplEditMode = false;
-let _tplEditingId = null;
 let _tplDrag = null;
 let _tplOpenId = null;
 let _tplMoreId = null;
 let _tplGroupPickerId = null;
 let _tplFilter = "all";
-let _tplView = "list";
-let _tplFilterMenuOpen = false;
+let _tplView = "groups";
 let _tplAddMenuOpen = false;
 let _tplArchiveOpen = false;
 let _tplArchiveCardId = null;
@@ -10102,7 +10106,7 @@ const TPL_PLAY_SVG  = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none
 const TPL_PLUS_SVG  = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
 const TPL_X_SVG     = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
 const TPL_TRASH_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>`;
-const TPL_HANDLE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="20" y2="16"/></svg>`;
+const TPL_GRIP_SVG = '<svg viewBox="0 0 16 20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="4" r="1.7"/><circle cx="11" cy="4" r="1.7"/><circle cx="5" cy="10" r="1.7"/><circle cx="11" cy="10" r="1.7"/><circle cx="5" cy="16" r="1.7"/><circle cx="11" cy="16" r="1.7"/></svg>';
 const TPL_SHARE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>`;
 const TPL_CHEVRON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`;
 const TPL_EDIT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="m16.5 3.5 4 4L8 20l-5 1 1-5Z"/></svg>`;
@@ -10169,9 +10173,9 @@ function templateExName(ex, lib) {
   return def ? def.name : (ex.name || "Упражнение");
 }
 
-/* — Единый экран шаблонов: список карточек + правка inline — */
+/* — Библиотека шаблонов — */
 function initTemplatesScreen() {
-  _tplEditMode = false;
+  _tplArchiveOpen = false;
   if (_tplView === "groups" && _tplOpenId) {
     const template = DATA.getTemplates(DATA.getCurrentUser()).find(t => t.id === _tplOpenId);
     if (template) _tplExpandedGroups.add(tplGroupExpansionKey(template.group));
@@ -10182,9 +10186,7 @@ function initTemplatesScreen() {
   _tplHeaderGroupCreateOpen = false;
   _tplGroupManageName = null;
   _tplGroupRenameName = null;
-  closeTemplatesFilterMenu();
   closeTemplatesAddMenu();
-  const b = $("templates-done-btn"); if (b) b.classList.remove("visible");
   renderTemplatesList();
 }
 
@@ -10231,6 +10233,7 @@ function tplMoreHtml(t, groups) {
   if (_tplGroupPickerId === t.id) return tplGroupPickerHtml(t, groups);
   return `<div class="tpl-more-panel">
     <button class="tpl-action-chip" type="button" data-tpl-action="group">${TPL_FOLDER_SVG}В группу</button>
+    <button class="tpl-action-chip" type="button" data-tpl-action="share">${TPL_SHARE_SVG}Поделиться</button>
     <button class="tpl-action-chip" type="button" data-tpl-action="copy">${TPL_COPY_SVG}Копия</button>
     <button class="tpl-action-chip" type="button" data-tpl-action="archive">${TPL_ARCHIVE_SVG}В архив</button>
     <button class="tpl-action-chip danger" type="button" data-tpl-action="delete">${TPL_TRASH_SVG}Удалить</button>
@@ -10249,31 +10252,7 @@ function tplCardHtml(t, history, lib) {
   const meta = metaParts.join(" · ");
   const tags = tplTags(t, lib);
   const groups = DATA.getTemplateGroups(DATA.getCurrentUser());
-  const editing = _tplEditMode && _tplEditingId === t.id;
-
-  let body;
-  if (editing) {
-    if (isRun) {
-      body = `<div class="tpl-run-editor">
-        <div class="tpl-run-kinds">${[["easy","Лёгкий"],["long","Длинный"],["hard","Тяжёлый"]].map(([value,label]) => `<button class="tpl-run-kind${(t.runType || "easy") === value ? " active" : ""}" type="button" data-run-kind="${value}">${label}</button>`).join("")}</div>
-        <div class="tpl-run-fields">
-          <label class="tpl-run-field">Дистанция, км<input class="tpl-run-input" data-run-field="distance" type="number" step="0.1" inputmode="decimal" value="${escHtml(t.distance || "")}" placeholder="8"></label>
-          <label class="tpl-run-field">Время<input class="tpl-run-input" data-run-field="duration" value="${escHtml(t.duration || "")}" placeholder="00:48:00"></label>
-          <label class="tpl-run-field">Темп<input class="tpl-run-input" data-run-field="pace" value="${escHtml(t.pace || "")}" placeholder="6:00"></label>
-          <label class="tpl-run-field">Пульс<input class="tpl-run-input" data-run-field="heartRate" type="number" inputmode="numeric" value="${escHtml(t.heartRate || "")}" placeholder="145"></label>
-        </div>
-      </div>`;
-    } else {
-      const cells = t.exercises.map((ex, i) => `
-        <div class="tpl-ex-cell" data-idx="${i}">
-          <span class="tpl-ex-handle">${TPL_HANDLE_SVG}</span>
-          <span class="tpl-ex-name">${escHtml(templateExName(ex, lib))}</span>
-          <button class="tpl-ex-remove" title="Убрать из шаблона">${TPL_X_SVG}</button>
-        </div>`).join("");
-      body = `<div class="tpl-ex-list">${cells}</div><button class="tpl-ex-add">${TPL_PLUS_SVG}<span>Добавить упражнение</span></button>`;
-    }
-  } else {
-    const detail = isRun
+  const detail = isRun
       ? `<div class="tpl-run-metrics">
           <span class="tpl-run-metric"><small>Дистанция</small><b>${t.distance ? `${escHtml(t.distance)} км` : "—"}</b></span>
           <span class="tpl-run-metric"><small>Время</small><b>${escHtml(t.duration || "—")}</b></span>
@@ -10281,24 +10260,18 @@ function tplCardHtml(t, history, lib) {
           <span class="tpl-run-metric"><small>Пульс</small><b>${t.heartRate ? `${escHtml(t.heartRate)} уд/мин` : "—"}</b></span>
         </div>`
       : `<div class="tpl-card-rows">${n ? t.exercises.map((ex, i) => `<div class="tpl-card-row"><span>${i + 1}</span><span>${escHtml(templateExName(ex, lib))}</span></div>`).join("") : `<div class="tpl-card-row"><span>—</span><span>Пока нет упражнений</span></div>`}</div>`;
-    body = `<div class="tpl-card-expanded"><div class="tpl-card-expanded-inner">${detail}<div class="tpl-card-actions"><button class="tpl-card-start" type="button" data-tpl-start${!isRun && !n ? " disabled" : ""}>${TPL_PLAY_SVG}Начать</button><button class="tpl-card-edit" type="button" data-tpl-edit aria-label="Изменить шаблон">${TPL_EDIT_SVG}</button><button class="tpl-card-more" type="button" data-tpl-more aria-label="Действия">${TPL_MORE_SVG}</button></div>${tplMoreHtml(t, groups)}</div></div>`;
-  }
-
-  const titleCls = editing ? "tpl-card-title tpl-card-title--edit" : "tpl-card-title";
-  const shareBtn = editing
-    ? `<button class="tpl-share-btn" title="Поделиться шаблоном">${TPL_SHARE_SVG}</button>`
-    : "";
-  const open = editing || (_tplView === "groups" && !_tplEditMode
-    ? _tplExpandedGroups.has(tplGroupExpansionKey(t.group)) : _tplOpenId === t.id);
+  const body = `<div class="tpl-card-expanded"><div class="tpl-card-expanded-inner">${detail}<div class="tpl-card-actions"><button class="tpl-card-start" type="button" data-tpl-start${!isRun && !n ? " disabled" : ""}>${TPL_PLAY_SVG}Начать</button><button class="tpl-card-edit" type="button" data-tpl-edit aria-label="Изменить шаблон">${TPL_EDIT_SVG}</button><button class="tpl-card-more" type="button" data-tpl-more aria-label="Действия">${TPL_MORE_SVG}</button></div>${tplMoreHtml(t, groups)}</div></div>`;
+  const open = _tplView === "groups" && t.group
+    ? _tplExpandedGroups.has(tplGroupExpansionKey(t.group)) : _tplOpenId === t.id;
   return `
     <div class="tpl-card-wrap" data-id="${escHtml(t.id)}">
-      <div class="tpl-card tpl-card--${isRun ? "run" : "strength"}${open ? " is-open" : ""}${editing ? " is-editing" : ""}" data-id="${escHtml(t.id)}">
-        ${shareBtn}
+      <div class="tpl-card tpl-card--${isRun ? "run" : "strength"}${open ? " is-open" : ""}" data-id="${escHtml(t.id)}">
         <div class="tpl-card-head" data-tpl-toggle>
-          <div class="tpl-card-heading"><div class="${titleCls}">${escHtml(t.name)}</div><div class="tpl-card-meta">${escHtml(meta)}</div></div>
-          ${editing ? "" : `<button class="tpl-card-chevron" type="button" aria-label="${open ? "Свернуть" : "Раскрыть"}">${TPL_CHEVRON_SVG}</button>`}
+          <div class="tpl-card-heading"><div class="tpl-card-title">${escHtml(t.name)}</div><div class="tpl-card-meta">${escHtml(meta)}</div></div>
+          <button class="tpl-drag-handle" type="button" title="Перетащить на другой шаблон или выбрать группу" aria-label="Сгруппировать шаблон">${TPL_GRIP_SVG}</button>
+          <button class="tpl-card-chevron" type="button" aria-label="${open ? "Свернуть" : "Раскрыть"}">${TPL_CHEVRON_SVG}</button>
         </div>
-        ${!editing && tags.length ? `<div class="tpl-card-tags">${tags.map(tag => `<span class="tpl-tag">${escHtml(tag)}</span>`).join("")}</div>` : ""}
+        ${tags.length ? `<div class="tpl-card-tags">${tags.map(tag => `<span class="tpl-tag">${escHtml(tag)}</span>`).join("")}</div>` : ""}
         ${body}
       </div>
     </div>`;
@@ -10316,36 +10289,22 @@ function tplArchiveHtml(t, history, lib) {
 }
 
 function renderTemplatesHeader() {
-  const label = ({ all: "Все", strength: "Силовые", run: "Бег" })[_tplFilter];
-  const button = $("templates-filter-btn");
-  $("templates-filter-label").textContent = label;
-  button.classList.toggle("open", _tplFilterMenuOpen);
-  button.setAttribute("aria-expanded", String(_tplFilterMenuOpen));
-  $("templates-filter-menu").hidden = !_tplFilterMenuOpen;
-  const addButton = $("templates-add-btn");
-  addButton.classList.toggle("open", _tplAddMenuOpen);
-  addButton.setAttribute("aria-expanded", String(_tplAddMenuOpen));
-  $("templates-add-menu").hidden = !_tplAddMenuOpen;
-  document.querySelectorAll("[data-template-filter]").forEach(item => {
-    const active = item.dataset.templateFilter === _tplFilter;
-    item.classList.toggle("active", active);
-    item.querySelector(".tpl-menu-check").textContent = active ? "✓" : "";
-  });
-  document.querySelectorAll("[data-template-view]").forEach(item => {
-    const active = item.dataset.templateView === _tplView;
-    item.classList.toggle("active", active);
-    item.querySelector(".tpl-menu-check").textContent = active ? "✓" : "";
-  });
+  $("templates-title").textContent = _tplArchiveOpen ? "Архив шаблонов" : "Шаблоны";
+  $("templates-toolbar").hidden = _tplArchiveOpen;
+  $("templates-view-btn").setAttribute("aria-pressed", String(_tplView === "groups"));
+  document.querySelectorAll("[data-template-filter]").forEach(item =>
+    item.setAttribute("aria-pressed", String(item.dataset.templateFilter === _tplFilter)));
+  const nav = $("templates-nav");
+  const shell = nav.querySelector(".ex-nav-shell");
+  $("templates-add-btn").setAttribute("aria-expanded", String(_tplAddMenuOpen));
+  $("templates-add-menu").inert = !_tplAddMenuOpen;
+  $("templates-archive-btn").querySelector(".ex-nav-label").textContent = _tplArchiveOpen ? "К шаблонам" : "Архив";
+  if (_tplAddMenuOpen) shell.style.setProperty("--menu-content-height", nav.querySelector(".ex-nav-sheet").offsetHeight + "px");
+  shell.classList.toggle("open", _tplAddMenuOpen);
 }
-
-function closeTemplatesFilterMenu() {
-  _tplFilterMenuOpen = false;
-  if ($("templates-filter-btn")) renderTemplatesHeader();
-}
-
 function closeTemplatesAddMenu() {
   _tplAddMenuOpen = false;
-  if ($("templates-add-btn")) renderTemplatesHeader();
+  renderTemplatesHeader();
 }
 
 function rememberTemplateCarousels() {
@@ -10406,11 +10365,17 @@ function renderTemplatesList() {
   const list = active.filter(t => _tplFilter === "all" || t.type === _tplFilter);
   const lib     = DATA.getVisibleExercises(userId);
 
-  templatesScroll.classList.toggle("tpl-editing", _tplEditMode);
+
   renderTemplatesHeader();
 
   let cards = "";
-  if (_tplEditMode || _tplView === "list") {
+  if (_tplArchiveOpen) {
+    const contents = archived.map(t => tplArchiveHtml(t, history, lib)).join("");
+    templatesScroll.innerHTML = contents ? `<div class="tpl-archive-list">${contents}</div>` : '<div class="tpl-empty">Архив пуст</div>';
+    wireTemplateListControls();
+    return;
+  }
+  if (_tplView === "list") {
     cards = list.length ? list.map(t => tplCardHtml(t, history, lib)).join("") : `<div class="tpl-empty">Здесь пока пусто</div>`;
   } else {
     const savedGroups = DATA.getTemplateGroups(userId);
@@ -10419,19 +10384,23 @@ function renderTemplatesList() {
     const sections = [...groups, null].map(group => {
       const items = list.filter(t => (t.group || null) === group);
       if (!items.length && (_tplFilter !== "all" || group === null)) return "";
-      const key = group || "__none__";
+      if (!group) return `<section class="tpl-group"><div class="tpl-group-head"><span class="tpl-group-title">Без группы</span></div><div class="tpl-ungrouped-list">${items.map(t => tplCardHtml(t, history, lib)).join("")}</div></section>`;
+      items.sort((a,b) => (a.planDay ?? Infinity) - (b.planDay ?? Infinity) || a.createdAt - b.createdAt || a.id.localeCompare(b.id));
+      const key = group;
+      const plan = items.length ? `<button type="button" class="tpl-group-plan" data-plan-id="${escHtml(items[0].id)}" aria-label="План группы и график движений"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 2v13h14M4 11l4-5 3 2 4-5"/></svg>План</button>` : "";
       const groupTools = group ? `<button class="tpl-group-more${_tplGroupManageName === group || _tplGroupRenameName === group ? " open" : ""}" type="button" data-tpl-group-more data-group-name="${escHtml(group)}" aria-label="Действия с группой">${TPL_MORE_SVG}</button>` : "";
-      return `<section class="tpl-group" data-tpl-group="${escHtml(key)}"><div class="tpl-group-head"><span class="tpl-group-title">${escHtml(group || "Без группы")}</span>${items.length > 1 ? `<span class="tpl-group-dots compact-carousel-dots"></span>` : ""}${groupTools}</div>${group ? tplGroupManageHtml(group) : ""}${items.length ? `<div class="tpl-carousel template-carousel">${items.map(t => tplCardHtml(t, history, lib)).join("")}</div>` : `<div class="tpl-group-empty">Пока пусто · добавь шаблон через «В группу»</div>`}</section>`;
+      return `<section class="tpl-group" data-tpl-group="${escHtml(key)}"><div class="tpl-group-head"><span class="tpl-group-title">${escHtml(group || "Без группы")}</span>${items.length > 1 ? `<span class="tpl-group-dots compact-carousel-dots"></span>` : ""}${plan}${groupTools}</div>${group ? tplGroupManageHtml(group) : ""}${items.length ? `<div class="tpl-carousel template-carousel">${items.map(t => tplCardHtml(t, history, lib)).join("")}</div>` : `<div class="tpl-group-empty">Пока пусто · добавь шаблон через «В группу»</div>`}</section>`;
     }).join("");
     cards = sections || `<div class="tpl-empty">Здесь пока пусто</div>`;
   }
-  const archiveOpen = _tplArchiveOpen && archived.length > 0;
-  const archive = `<div class="tpl-archive${archiveOpen ? " is-open" : ""}"><button class="tpl-archive-toggle" type="button" data-tpl-archive-toggle data-archive-count="${archived.length}" aria-expanded="${archiveOpen}">${TPL_ARCHIVE_SVG}<span>Архив</span><small>${archived.length}</small>${TPL_CHEVRON_SVG}</button>${archiveOpen ? `<div class="tpl-archive-list">${archived.map(t => tplArchiveHtml(t, history, lib)).join("")}</div>` : ""}</div>`;
-  const generate = _tplEditMode ? "" : `<button class="tpl-generate-btn" type="button" data-tpl-generate><span class="tpl-generate-icon">${TPL_SPARKLES_SVG}</span><span class="tpl-generate-copy"><b>Собрать тренировку</b><small>Подберу упражнения под твой уровень, учитывая приоритеты и ограничения</small></span></button>`;
-  const createGroup = !_tplEditMode && _tplHeaderGroupCreateOpen ? tplGroupCreateHtml() : "";
-  templatesScroll.innerHTML = `<div class="tpl-list">${generate}${createGroup}${cards}${_tplEditMode ? "" : archive}</div>`;
+  const generate = `<button class="tpl-generate-btn" type="button" data-tpl-generate><span class="tpl-generate-icon">${TPL_SPARKLES_SVG}</span><span class="tpl-generate-copy"><b>Собрать тренировку</b><small>Подбор упражнений и распределение по дням</small></span></button>`;
+  const createGroup = _tplHeaderGroupCreateOpen ? tplGroupCreateHtml() : "";
+  templatesScroll.innerHTML = `<div class="tpl-list">${generate}${createGroup}${cards}</div>`;
 
-  list.forEach(t => wireTplCard(t.id));
+  templatesScroll.querySelectorAll(".tpl-card-wrap").forEach(card => {
+    wireTemplateDrag(card.querySelector(".tpl-drag-handle"));
+    wireTemplateEditHold(card);
+  });
   wireTemplateListControls();
   restoreTemplateCarousels();
   const groupInput = templatesScroll.querySelector(".tpl-group-create-input");
@@ -10516,11 +10485,9 @@ function wireTemplateListControls() {
   const idFor = el => el.closest("[data-id]")?.dataset.id;
 
   on("[data-tpl-toggle]", el => {
-    if (_tplEditMode) return;
     const id = idFor(el);
-    if (_tplView === "groups") {
-      const template = DATA.getTemplates(userId).find(t => t.id === id);
-      if (!template) return;
+    const template = DATA.getTemplate(userId, id);
+    if (_tplView === "groups" && template?.group) {
       const key = tplGroupExpansionKey(template.group);
       const opening = !_tplExpandedGroups.has(key);
       if (opening) _tplExpandedGroups.add(key); else _tplExpandedGroups.delete(key);
@@ -10533,6 +10500,7 @@ function wireTemplateListControls() {
     _tplGroupCreateFor = null;
     renderTemplatesList();
   });
+  on("[data-plan-id]", el => enterTplEditMode(el.dataset.planId));
   on("[data-tpl-start]", el => tplStartWorkout(idFor(el)));
   on("[data-tpl-edit]", el => {
     _tplOpenId = idFor(el);
@@ -10557,6 +10525,8 @@ function wireTemplateListControls() {
       _tplGroupPickerId = id;
       _tplGroupCreateFor = DATA.getTemplateGroups(userId).length ? null : id;
       renderTemplatesList();
+    } else if (action === "share") {
+      tplShareTemplate(id);
     } else if (action === "copy") {
       const copy = DATA.duplicateTemplate(userId, id);
       if (copy) SyncQueue.push("template:create", { templateId: copy.id });
@@ -10612,12 +10582,7 @@ function wireTemplateListControls() {
     if (!renameTemplateGroup(form.dataset.groupName, input?.value)) input?.focus();
   }));
   on("[data-tpl-group-delete]", el => deleteTemplateGroup(el.dataset.groupName));
-  on("[data-tpl-generate]", () => { exitTplEditMode(); goToScreen("constructor"); });
-  on("[data-tpl-archive-toggle]", el => {
-    if (!Number(el.dataset.archiveCount)) return;
-    _tplArchiveOpen = !_tplArchiveOpen;
-    renderTemplatesList();
-  });
+  on("[data-tpl-generate]", () => goToScreen("constructor"));
   on("[data-tpl-archive-card]", el => {
     const id = idFor(el);
     _tplArchiveCardId = _tplArchiveCardId === id ? null : id;
@@ -10636,32 +10601,15 @@ function wireTemplateListControls() {
 }
 
 function enterTplEditMode(id = _tplOpenId) {
-  if (_tplEditMode) return;
-  _tplEditMode = true;
-  _tplEditingId = id;
-  haptic(22);
-  renderTemplatesList();
-  const b = $("templates-done-btn"); if (b) b.classList.add("visible");
+  _tplOpenId = id;
+  goToScreen("constructor", { templateId: id });
 }
 
-function exitTplEditMode() {
-  if (!_tplEditMode) return;
-  _tplEditMode = false;
-  _tplEditingId = null;
-  renderTemplatesList();
-  const b = $("templates-done-btn"); if (b) b.classList.remove("visible");
-}
-
-$("templates-back-btn").addEventListener("click", () => { exitTplEditMode(); goBackScreen("menu"); });
-$("templates-done-btn").addEventListener("click", exitTplEditMode);
-$("constructor-back-btn").addEventListener("click", () => { if (!window.CONSTRUCTOR?.back()) goBackScreen("templates"); });
-$("templates-filter-btn").addEventListener("click", event => {
-  event.stopPropagation();
-  _tplAddMenuOpen = false;
-  _tplFilterMenuOpen = !_tplFilterMenuOpen;
-  renderTemplatesHeader();
+$("templates-back-btn").addEventListener("click", () => {
+  if (_tplArchiveOpen) { _tplArchiveOpen = false; closeTemplatesAddMenu(); renderTemplatesList(); }
+  else goBackScreen("menu");
 });
-$("templates-filter-menu").addEventListener("click", event => event.stopPropagation());
+$("constructor-back-btn").addEventListener("click", () => { if (!window.CONSTRUCTOR?.back()) goBackScreen("templates"); });
 document.querySelectorAll("[data-template-filter]").forEach(item => item.addEventListener("click", () => {
   _tplFilter = item.dataset.templateFilter;
   _tplOpenId = null;
@@ -10669,28 +10617,27 @@ document.querySelectorAll("[data-template-filter]").forEach(item => item.addEven
   _tplGroupCreateFor = null;
   _tplGroupManageName = null;
   _tplGroupRenameName = null;
-  closeTemplatesFilterMenu();
   renderTemplatesList();
 }));
-document.querySelectorAll("[data-template-view]").forEach(item => item.addEventListener("click", () => {
-  _tplView = item.dataset.templateView;
+$("templates-view-btn").addEventListener("click", () => {
+  _tplView = _tplView === "groups" ? "list" : "groups";
   _tplOpenId = null;
   _tplExpandedGroups.clear();
   _tplGroupCreateFor = null;
   _tplGroupManageName = null;
   _tplGroupRenameName = null;
-  closeTemplatesFilterMenu();
   renderTemplatesList();
-}));
+});
 $("templates-add-btn").addEventListener("click", event => {
   event.stopPropagation();
-  _tplFilterMenuOpen = false;
   _tplAddMenuOpen = !_tplAddMenuOpen;
   renderTemplatesHeader();
 });
 $("templates-add-menu").addEventListener("click", event => event.stopPropagation());
 document.querySelector('[data-template-add="template"]').addEventListener("click", () => {
   closeTemplatesAddMenu();
+  _tplArchiveOpen = false;
+  renderTemplatesList();
   _tplHeaderGroupCreateOpen = false;
   _typeModalPurpose = "template";
   $("type-modal-title").textContent = "Какой шаблон?";
@@ -10700,12 +10647,26 @@ document.querySelector('[data-template-add="group"]').addEventListener("click", 
   _tplAddMenuOpen = false;
   _tplFilter = "all";
   _tplView = "groups";
+  _tplArchiveOpen = false;
   _tplHeaderGroupCreateOpen = true;
   renderTemplatesList();
 });
-document.addEventListener("click", event => {
-  if (_tplFilterMenuOpen && !event.target.closest(".tpl-header-actions")) closeTemplatesFilterMenu();
-  if (_tplAddMenuOpen && !event.target.closest(".tpl-header-actions")) closeTemplatesAddMenu();
+$("templates-archive-btn").addEventListener("click", () => {
+  _tplArchiveOpen = !_tplArchiveOpen;
+  _tplAddMenuOpen = false;
+  _tplHeaderGroupCreateOpen = false;
+  renderTemplatesList();
+  templatesScroll.scrollTop = 0;
+  $("templates-add-btn").focus({preventScroll:true});
+});
+document.addEventListener("pointerdown", event => {
+  if (_tplAddMenuOpen && !event.target.closest("#templates-nav")) closeTemplatesAddMenu();
+}, true);
+$("templates-nav").addEventListener("focusout", event => {
+  if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) closeTemplatesAddMenu();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && _tplAddMenuOpen) { closeTemplatesAddMenu(); $("templates-add-btn").focus(); }
 });
 
 /* — Создание нового шаблона: сразу открываем режим правки, чтобы добавить состав — */
@@ -10720,10 +10681,7 @@ function createNewTemplate(type = "strength") {
       SyncQueue.push("template:create", { templateId: tpl.id });
       _tplFilter = type;
       _tplOpenId = tpl.id;
-      _tplEditMode = true;
-      _tplEditingId = tpl.id;
-      renderTemplatesList();
-      const b = $("templates-done-btn"); if (b) b.classList.add("visible");
+      enterTplEditMode(tpl.id);
       templatesScroll.scrollTop = 0;
     },
   });
@@ -10773,62 +10731,6 @@ function deleteTemplateWithUndo(id) {
   });
 }
 
-/* — Переименование шаблона: инлайн-правка названия (как в списке упражнений) — */
-function startTplRename(wrap, id) {
-  const nameEl = wrap.querySelector(".tpl-card-title");
-  if (!nameEl || wrap.dataset.renaming) return;
-  wrap.dataset.renaming = "1";
-
-  const current = nameEl.textContent;
-  const inp = document.createElement("input");
-  inp.type = "text";
-  inp.value = current;
-  inp.className = "tpl-title-input";
-  nameEl.replaceWith(inp);
-  inp.focus();
-  inp.select();
-
-  const commit = () => {
-    if (!wrap.dataset.renaming) return;
-    delete wrap.dataset.renaming;
-    const next = inp.value.trim();
-    if (next && next !== current) {
-      const userId = DATA.getCurrentUser();
-      DATA.renameTemplate(userId, id, next);
-      SyncQueue.push("template:rename", { templateId: id });
-      // Все тренировки по этому шаблону носят его имя (п.4).
-      DATA.renameTemplateWorkouts(userId, id, next).forEach(wid =>
-        SyncQueue.push("workout:edit", { workoutId: wid }));
-    }
-    const div = document.createElement("div");
-    div.className = "tpl-card-title tpl-card-title--edit";
-    div.textContent = next || current;
-    inp.replaceWith(div);
-    div.addEventListener("click", e => { e.stopPropagation(); startTplRename(wrap, id); });
-  };
-
-  inp.addEventListener("blur", commit);
-  inp.addEventListener("keydown", e => {
-    if (e.key === "Enter") { e.preventDefault(); inp.blur(); }
-    if (e.key === "Escape") { inp.value = current; inp.blur(); }
-  });
-  inp.addEventListener("pointerdown", e => e.stopPropagation());
-}
-
-/* — Добавить упражнение в шаблон (кнопка в карточке) — */
-function tplAddExercise(id) {
-  openExercisePicker(exId => {
-    const userId = DATA.getCurrentUser();
-    const tpl = DATA.getTemplate(userId, id);
-    if (!tpl) return;
-    const definition = DATA.getVisibleExercises(userId).find(e => e.id === exId);
-    tpl.exercises.push({ exerciseId: exId, name:definition?.name, ...executionForExercise(userId,definition) });
-    DATA.updateTemplateExercises(userId, id, tpl.exercises);
-    SyncQueue.push("template:update", { templateId: id });
-    renderTemplatesList();
-  });
-}
-
 /* — Поделиться шаблоном = независимая копия у другого пользователя (раздел 5) — */
 const shareModalBackdrop = $("share-modal-backdrop");
 const shareModalList     = $("share-modal-list");
@@ -10863,193 +10765,109 @@ function tplShareTemplate(id) {
 
 $("share-modal-cancel").addEventListener("click", () => closeModal(shareModalBackdrop));
 
-/* — Заменить упражнение (тап по ячейке в режиме правки) — */
-function tplSwapExercise(id, idx) {
-  const userId = DATA.getCurrentUser();
-  const tpl = DATA.getTemplate(userId, id);
-  if (!tpl || !tpl.exercises[idx]) return;
-  openExercisePicker(newId => {
-    const definition = DATA.getVisibleExercises(userId).find(e => e.id === newId);
-    tpl.exercises[idx] = { exerciseId: newId, name:definition?.name, ...executionForExercise(userId,definition) };
-    DATA.updateTemplateExercises(userId, id, tpl.exercises);
-    SyncQueue.push("template:update", { templateId: id });
-    renderTemplatesList();
-  }, tpl.exercises[idx].exerciseId);
-}
-
-/* — Привязка жестов и кнопок одной карточки — */
-function wireTplCard(id) {
-  const wrap = templatesScroll.querySelector(`.tpl-card-wrap[data-id="${id}"]`);
-  if (!wrap) return;
-  const card = wrap.querySelector(".tpl-card");
-
-  if (_tplEditMode && _tplEditingId === id) {
-    const title = wrap.querySelector(".tpl-card-title--edit");
-    if (title) title.addEventListener("click", e => { e.stopPropagation(); startTplRename(wrap, id); });
-    const shareBtn = wrap.querySelector(".tpl-share-btn");
-    if (shareBtn) shareBtn.addEventListener("click", e => { e.stopPropagation(); tplShareTemplate(id); });
-    const addEx = wrap.querySelector(".tpl-ex-add");
-    if (addEx) addEx.addEventListener("click", e => { e.stopPropagation(); tplAddExercise(id); });
-    wrap.querySelectorAll(".tpl-ex-cell").forEach(cell => wireTplExCell(cell, wrap, id));
-    wrap.querySelectorAll("[data-run-kind]").forEach(button => button.addEventListener("click", e => {
-      e.stopPropagation();
-      DATA.updateTemplate(DATA.getCurrentUser(), id, { runType: button.dataset.runKind });
-      SyncQueue.push("template:update", { templateId: id });
-      renderTemplatesList();
-    }));
-    wrap.querySelectorAll("[data-run-field]").forEach(input => input.addEventListener("change", e => {
-      e.stopPropagation();
-      const field = input.dataset.runField;
-      const value = field === "distance" || field === "heartRate" ? (parseFloat(input.value) || null) : (input.value.trim() || null);
-      const patch = { [field]: value };
-      if (field === "duration") {
-        const parts = String(value || "").split(":").map(Number);
-        patch.durationSec = value ? (parts.length === 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : parts[0] * 60 + (parts[1] || 0)) : null;
-      }
-      DATA.updateTemplate(DATA.getCurrentUser(), id, patch);
-      SyncQueue.push("template:update", { templateId: id });
-    }));
-  } else {
-    wireTplCardHold(wrap, card);
-  }
-}
-
-// Долгое нажатие по карточке (вне режима правки) → вход в режим правки.
-function wireTplCardHold(wrap, card) {
-  let holdTimer = null, sx = 0, sy = 0, moved = false;
-  const clearHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
-  const begin = (x, y, target) => {
-    if (target.closest("button, input")) return;
-    moved = false; sx = x; sy = y; clearHold();
-    holdTimer = setTimeout(() => { holdTimer = null; if (!moved) { _tplOpenId = wrap.dataset.id; enterTplEditMode(wrap.dataset.id); } }, 430);
-  };
-  const move = (x, y) => { if (holdTimer && (Math.abs(x - sx) > 8 || Math.abs(y - sy) > 8)) { moved = true; clearHold(); } };
-  const finish = () => clearHold();
-
-  card.addEventListener("touchstart", e => { const t = e.touches[0]; begin(t.clientX, t.clientY, e.target); }, { passive: true });
-  card.addEventListener("touchmove",  e => { const t = e.touches[0]; if (t) move(t.clientX, t.clientY); }, { passive: true });
-  card.addEventListener("touchend",   finish);
-  card.addEventListener("touchcancel", finish);
-  card.addEventListener("mousedown", e => {
-    begin(e.clientX, e.clientY, e.target);
-    const mm = ev => move(ev.clientX, ev.clientY);
-    const mu = () => { finish(); window.removeEventListener("mousemove", mm); window.removeEventListener("mouseup", mu); };
-    window.addEventListener("mousemove", mm); window.addEventListener("mouseup", mu);
+function wireTemplateEditHold(card) {
+  let timer, start;
+  const cancel = () => { clearTimeout(timer); start = null; };
+  card.addEventListener("pointerdown", e => {
+    cancel();
+    if (!e.isPrimary || e.button !== 0 || e.target.closest("button,input")) return;
+    start = {x:e.clientX, y:e.clientY};
+    timer = setTimeout(() => {
+      cancel();
+      if (card.closest(".screen.active")) enterTplEditMode(card.dataset.id);
+    },430);
   });
+  card.addEventListener("pointermove", e => {
+    if (start && Math.hypot(e.clientX-start.x,e.clientY-start.y) > 8) cancel();
+  });
+  for (const event of ["pointerup","pointerleave","pointercancel","lostpointercapture"]) card.addEventListener(event,cancel);
 }
 
-// Ячейка упражнения в режиме правки: тап → замена, крестик → удалить, зажатие → перетащить.
-function wireTplExCell(cell, wrap, id) {
-  const listEl = wrap.querySelector(".tpl-ex-list");
-  const removeBtn = cell.querySelector(".tpl-ex-remove");
-  if (removeBtn) removeBtn.addEventListener("click", e => {
+// The grip owns this pointer, leaving normal card scrolling and carousel swipes native.
+function wireTemplateDrag(handle) {
+  const source = handle.closest(".tpl-card-wrap");
+  let start, target, moved = false, frame = 0, point;
+  function highlight(next) {
+    target?.classList.remove("tpl-drop-target");
+    target = next === source ? null : next;
+    target?.classList.add("tpl-drop-target");
+  }
+  function track() {
+    if (!source.isConnected || !source.closest(".screen.active")) { _tplDrag = null; return; }
+    const rect = templatesScroll.getBoundingClientRect();
+    const speed = point.y < rect.top + 42 ? -8 : point.y > rect.bottom - 42 ? 8 : 0;
+    if (speed) templatesScroll.scrollTop += speed;
+    highlight(document.elementFromPoint(point.x, point.y)?.closest("#templates-scroll .tpl-card-wrap"));
+    frame = requestAnimationFrame(track);
+  }
+  handle.addEventListener("pointerdown", e => {
+    if (!e.isPrimary || e.button !== 0) return;
     e.stopPropagation();
-    const userId = DATA.getCurrentUser();
-    const tpl = DATA.getTemplate(userId, id);
-    if (!tpl) return;
-    const i = +cell.dataset.idx;
-    tpl.exercises.splice(i, 1);
-    DATA.updateTemplateExercises(userId, id, tpl.exercises);
-    SyncQueue.push("template:update", { templateId: id });
+    moved = false;
+    start = {x:e.clientX, y:e.clientY, id:e.pointerId};
+    handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener("pointermove", e => {
+    if (start?.id !== e.pointerId) return;
+    point = {x:e.clientX, y:e.clientY};
+    if (!moved && Math.hypot(point.x-start.x, point.y-start.y) > 6) {
+      moved = true;
+      _tplDrag = source;
+      source.classList.add("tpl-drag-source");
+      track();
+    }
+  });
+  function finish(e) {
+    if (start?.id !== e.pointerId) return;
+    const drop = moved && e.type === "pointerup" && document.elementFromPoint(e.clientX,e.clientY)?.closest("#templates-scroll .tpl-card-wrap");
+    cancelAnimationFrame(frame);
+    highlight(null);
+    source.classList.remove("tpl-drag-source");
+    start = null;
+    _tplDrag = null;
+    if (drop && drop !== source) groupDroppedTemplates(source.dataset.id, drop.dataset.id);
+  }
+  for (const type of ["pointerup","pointercancel","lostpointercapture"]) handle.addEventListener(type,finish);
+  handle.addEventListener("click", e => {
+    e.stopPropagation();
+    if (moved && e.detail) return;
+    _tplOpenId = source.dataset.id;
+    const t = DATA.getTemplate(DATA.getCurrentUser(), _tplOpenId);
+    if (!t) return;
+    _tplExpandedGroups.add(tplGroupExpansionKey(t.group));
+    _tplGroupPickerId = t.id;
     renderTemplatesList();
   });
+}
 
-  let holdTimer = null, sx = 0, sy = 0, moved = false, dragging = false;
-  const clearHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
-  const begin = (x, y, target) => {
-    if (target.closest(".tpl-ex-remove")) return;
-    moved = false; dragging = false; sx = x; sy = y; clearHold();
-    holdTimer = setTimeout(() => {
-      holdTimer = null;
-      if (moved) return;
-      dragging = true;
-      startTplExDrag(cell, listEl, y);
-    }, 250);
+function groupDroppedTemplates(sourceId, targetId) {
+  const uid = DATA.getCurrentUser(), owner = Auth.userId();
+  const initialTarget = DATA.getTemplate(uid, targetId);
+  if (!initialTarget) return;
+  const apply = value => {
+    if (uid !== DATA.getCurrentUser() || owner !== Auth.userId()) return;
+    const list = DATA.getTemplates(uid);
+    const source = list.find(t => t.id === sourceId), target = list.find(t => t.id === targetId);
+    if (!source || !target || source.archived || target.archived || target.group !== initialTarget.group) return;
+    const names = [...DATA.getTemplateGroups(uid), ...list.map(t => t.group).filter(Boolean)];
+    const group = names.find(n => n.toLocaleLowerCase() === value.toLocaleLowerCase()) || value;
+    let day = Math.max(0, ...list.filter(t => t.group === group).map(t => Number(t.planDay) || 0));
+    const changed = [target,source].filter(t => t.group !== group);
+    for (const t of changed) Object.assign(t, {group, planDay:++day, updatedAt:Date.now()});
+    if (!changed.length) return;
+    DATA.saveTemplates(uid, list);
+    DATA.saveTemplateGroups(uid, [...DATA.getTemplateGroups(uid), group]);
+    changed.forEach(t => SyncQueue.push("template:update", {templateId:t.id}));
+    _tplView = "groups";
+    _tplFilter = "all";
+    renderTemplatesList();
+    showToast("Группа «" + group + "» сохранена");
   };
-  const move = (x, y, e) => {
-    if (dragging) { if (e && e.cancelable) e.preventDefault(); moveTplExDrag(y); return; }
-    if (holdTimer && (Math.abs(x - sx) > 8 || Math.abs(y - sy) > 8)) { moved = true; clearHold(); }
-  };
-  const finish = () => {
-    clearHold();
-    if (dragging) { dragging = false; cell.dataset.justDragged = "1"; endTplExDrag(id); }
-  };
-
-  cell.addEventListener("touchstart", e => { const t = e.touches[0]; begin(t.clientX, t.clientY, e.target); }, { passive: true });
-  cell.addEventListener("touchmove",  e => { const t = e.touches[0]; if (t) move(t.clientX, t.clientY, e); }, { passive: false });
-  cell.addEventListener("touchend",   finish);
-  cell.addEventListener("touchcancel", finish);
-  cell.addEventListener("mousedown", e => {
-    begin(e.clientX, e.clientY, e.target);
-    const mm = ev => move(ev.clientX, ev.clientY, null);
-    const mu = () => { finish(); window.removeEventListener("mousemove", mm); window.removeEventListener("mouseup", mu); };
-    window.addEventListener("mousemove", mm); window.addEventListener("mouseup", mu);
-  });
-  cell.addEventListener("click", e => {
-    if (e.target.closest(".tpl-ex-remove")) return;
-    if (cell.dataset.justDragged) { delete cell.dataset.justDragged; e.stopPropagation(); return; }
-    if (moved) return;
-    e.stopPropagation();
-    tplSwapExercise(id, +cell.dataset.idx);
-  });
+  if (initialTarget.group) apply(initialTarget.group);
+  else openNameModal({title:"Название группы", placeholder:"Например, Силовой цикл", confirmLabel:"Объединить", onConfirm:apply});
 }
 
-function startTplExDrag(cell, listEl, pointerY) {
-  if (_tplDrag) return;
-  const wrap = listEl.closest(".tpl-card-wrap");
-  if (wrap) wrap.classList.add("dragging");      // пауза «дрожания» на время перетаскивания
-  const top = cell.getBoundingClientRect().top;
-  _tplDrag = { cell, listEl, wrap, grabDy: pointerY - top, ty: 0 };
-  cell.style.transition = "none";
-  cell.classList.add("tpl-ex-dragging");
-  haptic(18);
-}
-
-function moveTplExDrag(pointerY) {
-  const d = _tplDrag; if (!d) return;
-  const h = d.cell.getBoundingClientRect().height;
-  const center = (pointerY - d.grabDy) + h / 2;
-
-  let insertBeforeEl = null;
-  for (const child of d.listEl.children) {
-    if (child === d.cell) continue;
-    const r = child.getBoundingClientRect();
-    if (r.top + r.height / 2 > center) { insertBeforeEl = child; break; }
-  }
-  const curNext = d.cell.nextElementSibling;
-  if (insertBeforeEl !== curNext && insertBeforeEl !== d.cell) {
-    d.listEl.insertBefore(d.cell, insertBeforeEl);
-  }
-
-  const rect = d.cell.getBoundingClientRect();
-  const naturalTop = rect.top - d.ty;
-  d.ty = (pointerY - d.grabDy) - naturalTop;
-  d.cell.style.transform = `translateY(${d.ty}px)`;
-}
-
-function endTplExDrag(id) {
-  const d = _tplDrag; if (!d) return;
-  _tplDrag = null;
-  d.cell.style.transition = "transform 0.18s ease";
-  d.cell.style.transform = "";
-  d.cell.classList.remove("tpl-ex-dragging");
-  if (d.wrap) d.wrap.classList.remove("dragging");
-  setTimeout(() => { d.cell.style.transition = ""; }, 200);
-
-  const userId = DATA.getCurrentUser();
-  const tpl = DATA.getTemplate(userId, id);
-  if (!tpl) return;
-  const cells = [...d.listEl.querySelectorAll(".tpl-ex-cell")];
-  tpl.exercises = cells.map(c => tpl.exercises[+c.dataset.idx]);
-  DATA.updateTemplateExercises(userId, id, tpl.exercises);
-  SyncQueue.push("template:update", { templateId: id });
-  // Переиндексируем data-idx на месте (без ре-рендера — иначе ложный tap по ячейке).
-  cells.forEach((c, i) => { c.dataset.idx = i; });
-}
-
-/* — Универсальная модалка ввода имени: сохранение шаблона из тренировки / переименование — */
 let _nameModalOnConfirm = null;
-
 function openNameModal({ title, placeholder, initialValue, confirmLabel, onConfirm }) {
   nameModalTitle.textContent = title;
   nameModalInput.placeholder = placeholder || "";
