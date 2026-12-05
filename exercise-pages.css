@@ -835,14 +835,16 @@ html:not(.keyboard-navigation) :is(input,textarea,[contenteditable]):focus {outl
  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .card-parameters .parameter-toolbar [data-edit-parameters] {display:grid;place-items:center;flex:0 0 var(--parameter-height);padding:0}
+.card-parameters .parameter-toolbar [data-base] {font-weight:650}
 .card-parameters [data-edit-parameters] svg {width:15px;height:15px}
 .card-parameters .parameter-toolbar button[aria-pressed=true],.card-parameters .parameter-options button[aria-pressed=true] {border-color:var(--xd-accent);color:var(--xd-accent)}
 .card-parameters .parameter-options button[aria-pressed=true] {background:color-mix(in srgb,var(--xd-accent) 10%,var(--xd-card))}
 .card-parameters .parameter-group,.xe [data-parameter-rows] .xe-param-row {
- min-width:0;padding:0 10px var(--parameter-inset);border:0;border-radius:13px;background:var(--xd-card);
+ display:grid;grid-template-rows:1fr 1fr;min-width:0;padding:0 10px;border:0;border-radius:13px;background:var(--xd-card);
 }
+.parameter-group>:is(.parameter-options,.parameter-cells) {padding-block:var(--parameter-inset)}
 .card-parameters .parameter-title,.xe .parameter-name {
- display:grid;align-items:center;box-sizing:border-box;height:calc(1.3em + 2 * var(--parameter-inset) + 1px);margin:0 0 var(--parameter-inset);
+ display:grid;align-items:center;box-sizing:border-box;margin:0;
  padding:0;border:0;border-bottom:1px solid var(--xd-border);border-radius:0;background:transparent;text-align:center;font-weight:650;
 }
 .card-parameters .parameter-title {display:block;align-content:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
