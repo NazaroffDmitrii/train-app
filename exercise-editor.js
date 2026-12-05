@@ -24,7 +24,7 @@
     return draft.base[kind];
   }
   function setField(kind,value){
-    if(!contextKey || draft.baseRemoved && ['name','groups','level'].includes(kind) && !baseField(kind)?.length){
+    if(!contextKey){
       if(kind==='name')draft.name=value;
       else if(kind==='groups')draft.cat=value[0]||'';
       else if(kind==='level')draft.level=value;
@@ -48,7 +48,7 @@
   function fromExercise(ex){
     const a=ex.atlas||{};const snap=executionForExercise(DATA.getCurrentUser(),ex);
 
-    return {id:ex.id,name:ex.name,cat:ex.cat||'',level:a.level||'',format:ex.type==='run'?'run':'strength',baseRemoved:!!a.executionDescriptions?.baseRemoved,parameters:clone(snap?.executionParameters||a.executionParameters||[]),variants:ExerciseDescriptions.variants(ex),base:ExerciseDescriptions.base(ex),extra:{equipment:a.equipment||'',media:ex.media||'',reference:a.referenceUrl||'',tip:ex.tip||''},original:clone(ex)};
+    return {id:ex.id,name:ex.name,cat:ex.cat||'',level:a.level||'',format:ex.type==='run'?'run':'strength',parameters:clone(snap?.executionParameters||a.executionParameters||[]),variants:ExerciseDescriptions.variants(ex),base:ExerciseDescriptions.base(ex),extra:{equipment:a.equipment||'',media:ex.media||'',reference:a.referenceUrl||'',tip:ex.tip||''},original:clone(ex)};
   }
   function newDraft(){return {id:'e_own_'+crypto.randomUUID(),name:'',cat:'',level:'',format:'strength',parameters:[],variants:{},base:{muscles:[],movement:[],technique:'',mistakes:[],features:[],restrictions:''},extra:{equipment:'',media:'',reference:'',tip:''},original:{atlas:{}}};}
   const serialized=value=>{const copy=clone(value);for(const key of Object.keys(copy.variants))if(!Object.keys(copy.variants[key]).length)delete copy.variants[key];return JSON.stringify(copy);};
@@ -138,9 +138,6 @@
     return `<div class="xe-role-selected">${chips}<button type="button" class="cell-plus" data-pick="movement" aria-label="Добавить движения" aria-expanded="false">${icon('plus')}<span>Добавить движения</span></button></div>`;
   }
   function addButton(attr,label){return `<button type="button" class="add-control" ${attr}>${icon('plus')}${label}</button>`;}
-  function hasOtherExecution(index){
-    return draft.parameters.some((p,i)=>i!==index && p.name.trim() && p.options.some(v=>v.trim()));
-  }
   function paramsHtml(){
     const rows=editingParameters?draft.parameters.map((p,n)=>{
       const options=p.options.length?p.options:[''];
@@ -150,10 +147,10 @@
         if(j<options.length-1)return cell;
         return `<div class="parameter-last">${cell}<button type="button" class="add-control parameter-plus" data-add-param-value="${n}" aria-label="Добавить параметр"${options.length>=20?' disabled':''}>${icon('plus')}</button></div>`;
       }).join('');
-      return `<div class="xe-param-row parameter-group" data-param-row><div class="parameter-name"><input class="xe-input" data-param-name aria-label="Название варианта выполнения" placeholder="Название" maxlength="80" value="${E(p.name)}"><button type="button" class="parameter-remove" data-delete-param="${n}" aria-label="Удалить вариант выполнения" ${draft.baseRemoved&&!hasOtherExecution(n)?'hidden':''}></button></div>
+      return `<div class="xe-param-row parameter-group" data-param-row><div class="parameter-name"><input class="xe-input" data-param-name aria-label="Название варианта выполнения" placeholder="Название" maxlength="80" value="${E(p.name)}"><button type="button" class="parameter-remove" data-delete-param="${n}" aria-label="Удалить вариант выполнения"></button></div>
         <div class="parameter-cells">${cells}</div></div>`;
     }).join('')+addButton('data-preset="custom"'+(draft.parameters.length>=12?' disabled':''),'Добавить вариант выполнения'):null;
-    return ExerciseDetailPage.parameterControls(draft.parameters,context,{editor:true,fields:rows,selectable:selectableOption,baseRemoved:draft.baseRemoved,canRemoveBase:hasOtherExecution(-1)});
+    return ExerciseDetailPage.parameterControls(draft.parameters,context,{editor:true,fields:rows,selectable:selectableOption});
   }
   // Descriptions use option text as a storage key. Keep the last unambiguous
   // keys while the user clears a field or types through a sibling's name.
@@ -319,22 +316,9 @@
         form.querySelector('[data-edit-parameters]').focus({preventScroll:true});
         touch();return;
       }
-      if(button.hasAttribute('data-remove-base')){
-        collect();
-        if(!hasOtherExecution(-1))return;
-        confirmRemoval('Удалить базовое выполнение?','',()=>{
-          draft.baseRemoved=true;
-          selectContext(context);
-          if(!draft.name.trim())draft.name=effective('name');
-          if(!draft.cat)draft.cat=effective('groups')[0]||'';
-          if(!draft.level)draft.level=effective('level');
-          touch();
-        });
-        return;
-      }
       if(button.hasAttribute('data-base')||button.hasAttribute('data-parameter')){
         collect();
-        const snapshot=executionSnapshot(draft.parameters,context,draft.baseRemoved);
+        const snapshot=executionSnapshot(draft.parameters,context);
         selectContext(button.hasAttribute('data-base')?[]:pickExecutionValue(snapshot,button.dataset.parameter,button.dataset.value).executionValues);
         const target=button.hasAttribute('data-base')?form.querySelector('[data-base]'):[...form.querySelectorAll('[data-parameter]')].find(el=>el.dataset.parameter===button.dataset.parameter&&el.dataset.value===button.dataset.value);
         target?.focus({preventScroll:true});return;
@@ -359,7 +343,6 @@
       if(button.hasAttribute('data-delete-param')){
         collect();
         const n=Number(button.dataset.deleteParam),id=draft.parameters[n].id;
-        if(draft.baseRemoved&&!hasOtherExecution(n))return;
         const keys=Object.keys(draft.variants).filter(key=>JSON.parse(key).some(pair=>pair[0]===id));
         const named=draft.parameters[n].name.trim();
         const title=named?'Удалить вариант «'+named+'»?':'Удалить вариант выполнения?';
@@ -390,11 +373,6 @@
       const label=form.querySelector('[data-count="'+kind+'"]');if(label)label.textContent=count(kind);
     }
     context.forEach(v=>{v.name=draft.parameters.find(p=>p.id===v.id)?.name||v.name;});
-    if(editingParameters){
-      const removeBase=form.querySelector('[data-remove-base]');
-      if(removeBase)removeBase.hidden=!hasOtherExecution(-1);
-      if(draft.baseRemoved)for(const button of form.querySelectorAll('[data-delete-param]'))button.hidden=!hasOtherExecution(Number(button.dataset.deleteParam));
-    }
     const tags=form.querySelector('.parameter-tags');
     const html=ExerciseDetailPage.parameterTags(context);
     if(tags.innerHTML!==html)tags.innerHTML=html;
@@ -405,7 +383,7 @@
   function selectContext(values){
     const body=root.querySelector('.xe-body'),scroll=body.scrollTop;
     activePanel?.close(false);
-    context=executionSnapshot(draft.parameters,values,draft.baseRemoved).executionValues;
+    context=executionSnapshot(draft.parameters,values).executionValues;
     contextKey=context.length?keyFor(context):'';
     root.querySelector('#xe-name').textContent=effective('name');
     root.querySelector('.header-fields').innerHTML=headerTags(effective('groups'),effective('level'));
@@ -548,7 +526,7 @@
   function toExercise(){
     const ex=clone(draft.original),a=ex.atlas||={};ex.id=draft.id;ex.name=draft.name.trim();ex.cat=draft.cat;ex.type=draft.format;ex.media=draft.extra.media.trim();ex.tip=draft.extra.tip;
     a.level=({'Глобальное':'global','Региональное':'regional','Локальное':'local'})[draft.level]||draft.level;a.executionParameters=normalizeExecutionParameters(draft.parameters);a.executionDescriptions={...a.executionDescriptions,version:1,variants:JSON.parse(serialized(draft)).variants};
-    if(draft.baseRemoved)a.executionDescriptions.baseRemoved=true;
+    delete a.executionDescriptions.baseRemoved;
     a.categories=clone(draft.base.movement);for(const role of ['target','synergist','stabilizer'])a[role]=draft.base.muscles.filter(m=>m.role===role).map(({role,...m})=>({...clone(m),bundles:clone(m.bundles||[]),bundle:m.bundles?.length?m.bundles.join(' · '):m.bundle||''}));
     a.technique=draft.base.technique.trim();ex.steps=a.technique.split('\n').map(s=>s.trim()).filter(Boolean);a.mistakeDetails=draft.base.mistakes.filter(m=>m.problem.trim()).map(m=>({problem:m.problem.trim(),correction:m.correction.trim()}));a.mistakes=a.mistakeDetails.map(m=>m.problem+(m.correction?' Исправление: '+m.correction:''));
     a.features=draft.base.features.map(t=>t.trim()).filter(Boolean);a.differences=a.features[0]||'';a.extra=a.features.slice(1).join('\n\n');a.contraindications=draft.base.restrictions;a.equipment=draft.extra.equipment;a.referenceUrl=draft.extra.reference;return ex;

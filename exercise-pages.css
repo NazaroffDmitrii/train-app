@@ -868,9 +868,6 @@ html:not(.keyboard-navigation) :is(input,textarea,[contenteditable]):focus {outl
 
 /* A summary's hit area includes the space between its node and its label. */
 .exercise-section>summary::before {content:"";position:absolute;left:-39px;width:39px;top:0;height:36px}
-.card-parameters .parameter-base {display:flex;align-items:center;position:relative;flex:1;min-width:0}
-.card-parameters .parameter-base:has([data-remove-base]:not([hidden])) [data-base] {padding-inline:32px}
-.card-parameters .parameter-base [data-remove-base] {position:absolute;right:1px;top:1px;width:30px;height:calc(var(--parameter-height) - 2px);padding:0;border:0;background:transparent}
 .card-parameters [hidden] {display:none!important}
 .card-parameters .parameter-toolbar [data-edit-parameters],.xe .xe-form .parameter-plus {
  box-sizing:border-box;flex:0 0 var(--parameter-height);width:var(--parameter-height);height:var(--parameter-height);min-width:var(--parameter-height);min-height:var(--parameter-height);padding:0;
@@ -884,3 +881,15 @@ html:not(.keyboard-navigation) :is(input,textarea,[contenteditable]):focus {outl
 }
 .xe .exercise-section .card-parameters .xe-input {background:transparent}
 #exd-body [data-section-kind=muscles]>.xd-content {background:transparent;border:0;padding:0}
+
+/* The badges form one row in the card grid, wrapping independently of the date. */
+.exercise-parameter-tags {display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 6px;min-width:0;max-width:100%;margin-top:8px;grid-column:1/-1}
+.exercise-parameter-tags>.execution-badge {flex:0 0 auto;width:fit-content;max-width:100%;box-sizing:border-box;line-height:1.35}
+#screen-exercises .ex-category-panel .ex-row:has(.exercise-moves):has(.exercise-session-link) .exercise-parameter-tags {grid-row:3}
+#exd-body .xd-section .exd-chip:has(small),.xe .xe-role-muscle>div:first-child:has(:is(small,[data-edit-bundles])),
+.xd-section-heading:has(.xd-section-parameters:not([hidden])),.xd-section-parameters {align-items:baseline}
+#exd-body .exd-chip>svg:last-child,.xd-section-heading>svg {align-self:center}
+.xe .xe-role-muscle>div>[data-edit-bundles] {display:inline-block}
+.card-header .card-classification :is(.xd-group,.xd-type) {align-self:baseline}
+.card-header .xd-group.movement-group-chip {align-items:baseline}
+.card-header .xd-group svg {align-self:center}

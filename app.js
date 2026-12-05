@@ -20,27 +20,20 @@ function normalizeExecutionParameters(input) {
     return [{id,name,options,...(options.includes(defaultValue)?{defaultValue}:{})}];
   }).slice(0, 12);
 }
-function executionSnapshot(parameters, values = [], requiresVariant = false) {
+function executionSnapshot(parameters, values = []) {
   const definitions = normalizeExecutionParameters(parameters);
   const selected = Array.isArray(values) ? values : [];
   const executionValues=definitions.flatMap(p => {
     const value = selected.find(v => v && v.id === p.id)?.value;
     return p.options.includes(value) ? [{id:p.id, name:p.name, value}] : [];
   });
-  if(requiresVariant && definitions.length){
-    if(!executionValues.length){
-      const {id,name,options}=definitions[0];
-      executionValues.push({id,name,value:options[0]});
-    }
-    return {executionParameters:definitions,executionValues,requiresVariant:true};
-  }
   return {executionParameters:definitions,executionValues};
 }
 function definitionSnapshot(ex,values){
-  return executionSnapshot(ex?.atlas?.executionParameters,values,ex?.atlas?.executionDescriptions?.baseRemoved===true);
+  return executionSnapshot(ex?.atlas?.executionParameters,values);
 }
 function copyExecutionSnapshot(source) {
-  return Array.isArray(source?.executionParameters) ? executionSnapshot(source.executionParameters, source.executionValues,source.requiresVariant) : {};
+  return Array.isArray(source?.executionParameters) ? executionSnapshot(source.executionParameters, source.executionValues) : {};
 }
 const ExerciseDescriptions = (() => {
  const clone=value=>JSON.parse(JSON.stringify(value));
@@ -101,7 +94,7 @@ const ExerciseDescriptions = (() => {
   for(const a of groupConditions)for(const b of moveConditions){
    if(!b.some(([id,v])=>a.some(([other,w])=>other===id&&w!==v)))candidates.push([...a,...b]);
   }
-  if(!ex.atlas?.executionDescriptions?.baseRemoved||!defs.length)candidates.push([]);
+  candidates.push([]);
   const matches=[],seen=new Set();
   for(const pairs of candidates){
    const snapshot=definitionSnapshot(ex,pairs.map(([id,value])=>({id,value})));
@@ -122,10 +115,8 @@ const ExerciseDescriptions = (() => {
   return matches.length?{...matches[0],tags:executionGroupTags(matches)}:null;
  }
  function executionGroupTags(matches){
-  return matches.flatMap(({snapshot})=>snapshot.executionValues.length?[{
-   name:snapshot.executionValues.map(v=>v.name).join(' · '),
-   value:snapshot.executionValues.map(v=>v.value).join(' · ')
-  }]:[]);
+  return matches.filter(({snapshot})=>snapshot.executionValues.length).map(({snapshot})=>
+   snapshot.executionValues.map(v=>v.name+' · '+v.value).join(' / '));
  }
  function groupRows(ex,group,moves){
   const rows=new Map();
@@ -675,7 +666,7 @@ const DATA = (() => {
     catalogFields(ex) {
       const a=ex.atlas||{};
       return {name:ex.name, ...ExerciseDescriptions.base(ex), parameters:a.executionParameters||[],
-        variants:ExerciseDescriptions.variants(ex), ...(a.executionDescriptions?.baseRemoved?{baseExecution:'Удалено'}:{}), equipment:a.equipment||'', load:a.loadTypes||[],
+        variants:ExerciseDescriptions.variants(ex), equipment:a.equipment||'', load:a.loadTypes||[],
         reference:a.referenceUrl||'', family:ex.groupName||'', variation:a.variationName||'',
         movementGroup:a.movementGroup||'', format:ex.type||'strength'};
     },
@@ -5297,7 +5288,7 @@ function renderExerciseList() {
       e.stopPropagation();
       if (scroll.classList.contains("ex-editing")) return;
       const snapshot=copyExecutionSnapshot(ex);
-      openExerciseDetail(ex.exerciseId, "workout",{executionSnapshot:executionSnapshot(snapshot.executionParameters,ExerciseDescriptions.effectiveValues(snapshot),snapshot.requiresVariant)});
+      openExerciseDetail(ex.exerciseId, "workout",{executionSnapshot:executionSnapshot(snapshot.executionParameters,ExerciseDescriptions.effectiveValues(snapshot))});
     });
 
     // Тап по бейджу-рекорду (звёздочке) → открыть тренировку, где рекорд был
@@ -6098,7 +6089,7 @@ function toggleExerciseLibrary(id) {
   SyncQueue.push('exercise:update', {id});
 }
 function executionControlsHtml(snapshot, exerciseId) {
-  const {executionParameters, executionValues} = executionSnapshot(snapshot.executionParameters, snapshot.executionValues,snapshot.requiresVariant);
+  const {executionParameters, executionValues} = executionSnapshot(snapshot.executionParameters, snapshot.executionValues);
   if (!executionParameters.length) return '';
   return `<div class="execution-controls" data-execution-for="${escHtml(exerciseId)}">${executionParameters.map(p => `<div class="execution-parameter" role="group" aria-label="${escHtml(p.name)}"><span class="execution-label">${escHtml(p.name)}</span><div class="execution-options">${p.options.map(value => {
     const selected = executionValues.some(v => v.id === p.id && v.value === value);
@@ -6108,16 +6099,19 @@ function executionControlsHtml(snapshot, exerciseId) {
 function executionBadges(snapshot){
   return (snapshot?.executionValues||[]).map(v=>'<span class="execution-badge" title="'+escHtml(v.name)+'">'+escHtml(v.value)+'</span>').join('');
 }
+function executionTagList(tags) {
+  if(!tags?.length)return '';
+  return `<span class="exercise-parameter-tags">${tags.map(label=>`<span class="execution-badge">${escHtml(label)}</span>`).join('')}</span>`;
+}
 function executionSummaryHtml(ex) {
   const values = copyExecutionSnapshot(ex).executionValues || [];
   return values.length ? `<div class="execution-summary">${values.map(v => `<span>${escHtml(v.name)}: <b>${escHtml(v.value)}</b></span>`).join('')}</div>` : '';
 }
 function pickExecutionValue(snapshot, parameterId, value) {
-  const clean = executionSnapshot(snapshot.executionParameters, snapshot.executionValues,snapshot.requiresVariant);
+  const clean = executionSnapshot(snapshot.executionParameters, snapshot.executionValues);
   const parameter = clean.executionParameters.find(p => p.id === parameterId);
   if (!parameter?.options.includes(value)) return clean;
   const wasSelected = clean.executionValues.some(v => v.id === parameterId && v.value === value);
-  if(wasSelected && clean.requiresVariant && clean.executionValues.length===1)return clean;
   clean.executionValues = clean.executionValues.filter(v => v.id !== parameterId);
   if (!wasSelected) clean.executionValues.push({id:parameter.id, name:parameter.name, value});
   return clean;
@@ -6630,8 +6624,8 @@ function renderExercisesList(query) {
           <div class="ex-row-delete">${SVG_DEL_EX} Удалить</div>
           <div class="ex-row tappable" data-id="${escHtml(item.ex.id)}"${accentStyle}>
             <span class="ex-row-body">
-              <span class="ex-row-name">${escHtml(item.ex.name)}</span>${executionBadges({executionValues:item.ex.executionTags})}${exerciseMovementHtml(item.ex)}
-              ${exerciseSessionLink(item.ex.id)}
+              <span class="ex-row-name">${escHtml(item.ex.name)}</span>${exerciseMovementHtml(item.ex)}
+              ${exerciseSessionLink(item.ex.id)}${executionTagList(item.ex.executionTags)}
             </span>
             <span class="ex-row-chevron">${SVG_CHEVRON}</span>${exercisePickTarget(item.ex)}${exerciseLibraryButton(item.ex)}
           </div>
@@ -7001,8 +6995,7 @@ function openExerciseDetail(exerciseId, returnScreen = "exercises", navigationOp
   const userId = DATA.getCurrentUser();
   const fromCatalog = navigationOptions.scope ? navigationOptions.scope === "catalog" : (returnScreen === "exercises" && exerciseCatalogSource()) || (returnScreen === "exerciseReference" && (['movement','muscle'].includes(_referenceState.page) ? (_referenceState.exerciseScope || _referenceState.scope) : _referenceState.scope) === "catalog");
   const rawExercise = navigationOptions.previewExercise || DATA.libraryExercises(userId,fromCatalog).find(e => e.id === exerciseId);
-  let snapshot = rawExercise && (navigationOptions.executionSnapshot || executionForExercise(userId,rawExercise));
-  if(rawExercise?.atlas?.executionDescriptions?.baseRemoved && returnScreen!=='workout')snapshot=definitionSnapshot(rawExercise,snapshot.executionValues);
+  const snapshot = rawExercise && (navigationOptions.executionSnapshot || executionForExercise(userId,rawExercise));
   const resolved = rawExercise && ExerciseDescriptions.resolve(rawExercise,snapshot,snapshot.executionValues || []);
   const ex = resolved?.exercise;
   if (!ex) return false;
@@ -7745,7 +7738,7 @@ function referenceExerciseBranch(data) {
       `class="movement-group-chip movement-exercise-group" title="${escHtml(ex.cat)}" data-ref-scope="${scope}"`)
       : `<span class="movement-group-chip movement-exercise-group">${categoryBody}</span>`;
     return '<article class="movement-exercise-card">'
-      + referenceAction('exercise', ex.id, ex.name, `<b>${escHtml(ex.name)}</b>${executionBadges({executionValues:ex.executionTags})}`, `class="movement-exercise-open" title="${escHtml(ex.name)}"`)
+      + referenceAction('exercise', ex.id, ex.name, `<b>${escHtml(ex.name)}</b>${executionTagList(ex.executionTags)}`, `class="movement-exercise-open" title="${escHtml(ex.name)}"`)
       + `<div class="movement-exercise-footer">${category}${membership}`
       + `<span class="movement-exercise-ago">${escHtml(exerciseAgo(ex.id) || 'Ещё не выполнялось')}</span></div>`
       + (s.page === 'group' && s.editGroup && referenceEditable() ? referenceAction('remove-exercise',ex.id,`Убрать из группы: ${ex.name}`,`${referenceIcon('minus')}<span>Убрать из группы</span>`,'class="group-member-remove"') : '') + '</article>';

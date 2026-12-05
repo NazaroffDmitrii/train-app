@@ -99,7 +99,7 @@
    const labels=values.length?values.map(v=>v.name+' · '+v.value):['Базовое выполнение'];
    return labels.map(label=>`<span>${escHtml(label)}</span>`).join('');
  }
- function parameterControls(definitions,values,{editor=false,fields=null,selectable=()=>true,baseRemoved=false,canRemoveBase=false}={}){
+ function parameterControls(definitions,values,{editor=false,fields=null,selectable=()=>true}={}){
    const editing=fields!==null;
    const toggle=editor?`<button type="button" data-edit-parameters aria-pressed="${editing}" aria-label="${editing?'Завершить редактирование вариантов':'Редактировать варианты выполнения'}">${cardIcon(editing?'check':'pencil')}</button>`:'';
    const choices=editing?fields:definitions.map(p=>{
@@ -110,14 +110,12 @@
      }).join('');
      return `<div class="parameter-group" role="group" aria-label="${escHtml(p.name||'Название')}"><div class="parameter-title">${escHtml(p.name||'Название')}</div><div class="parameter-options">${buttons}</div></div>`;
    }).join('');
-   const remove=editing?`<button type="button" class="parameter-remove" data-remove-base aria-label="Удалить базовое выполнение" ${canRemoveBase?'':'hidden'}></button>`:'';
-   const base=baseRemoved?'':`<div class="parameter-base"><button type="button" data-base aria-pressed="${!values.length}">Базовое выполнение</button>${remove}</div>`;
-   return `${base||toggle?`<div class="parameter-toolbar">${base}${toggle}</div>`:''}${choices}`;
+   return `<div class="parameter-toolbar"><button type="button" data-base aria-pressed="${!values.length}">Базовое выполнение</button>${toggle}</div>${choices}`;
  }
  function parameters(ex,catalog,returnScreen,options,current){
    const host=document.createElement('div');
    host.className='card-parameters';
-   host.innerHTML=parameterControls(current.executionParameters||[],current.executionValues||[],{baseRemoved:current.requiresVariant});
+   host.innerHTML=parameterControls(current.executionParameters||[],current.executionValues||[]);
    function apply(value){
      if(options.onExecutionChange){options.onExecutionChange(value);return;}
      if(_constructorCatalog?.selectedId===ex.id)_constructorCatalog.selectedSnapshot=value;
@@ -203,7 +201,7 @@
      }catch(error){const message=dialog.querySelector('.xd-editor-error');message.textContent='Не удалось удалить: '+error.message;message.hidden=false;confirm.disabled=false;}
    };
  }
- const fieldLabels={...sectionNames,baseExecution:'Базовое выполнение',name:'Название',groups:'Группа',level:'Тип упражнения',tip:'Дополнительно',
+ const fieldLabels={...sectionNames,name:'Название',groups:'Группа',level:'Тип упражнения',tip:'Дополнительно',
    media:'Материалы',variants:'Описания вариантов',equipment:'Оборудование',load:'Нагрузка',reference:'Источник',
    family:'Группа вариантов',variation:'Название варианта',movementGroup:'Группа движений',format:'Формат'};
  function describeField(key,value){
