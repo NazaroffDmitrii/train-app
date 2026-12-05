@@ -277,7 +277,7 @@
 .xd-session small{display:block;margin-top:3px;color:var(--text-secondary);font-weight:400}.xd-session+.btn-chip{margin-top:8px}
 
 /* Visible controls share the 2.84 library's rail and 48px menu slot. */
-:is(#screen-exercises,#screen-exercise-reference,#screen-exercise-detail,.xe) {
+:root {
   --exercise-rail:max(12px,calc((100% - 640px)/2));
 }
 /* Section navigation shared by the exercise library and the three reference lists. */
@@ -840,11 +840,10 @@ html:not(.keyboard-navigation) :is(input,textarea,[contenteditable]):focus {outl
 .card-parameters .parameter-toolbar button[aria-pressed=true],.card-parameters .parameter-options button[aria-pressed=true] {border-color:var(--xd-accent);color:var(--xd-accent)}
 .card-parameters .parameter-options button[aria-pressed=true] {background:color-mix(in srgb,var(--xd-accent) 10%,var(--xd-card))}
 .card-parameters .parameter-group,.xe [data-parameter-rows] .xe-param-row {
- display:grid;grid-template-rows:1fr 1fr;min-width:0;padding:0 10px;border:0;border-radius:13px;background:var(--xd-card);
+ min-width:0;padding:0 10px var(--parameter-inset);border:0;border-radius:13px;background:var(--xd-card);
 }
-.parameter-group>:is(.parameter-options,.parameter-cells) {padding-block:var(--parameter-inset)}
 .card-parameters .parameter-title,.xe .parameter-name {
- display:grid;align-items:center;box-sizing:border-box;margin:0;
+ display:grid;align-items:center;box-sizing:border-box;height:calc(1.3em + 2 * var(--parameter-inset) + 1px);margin:0 0 var(--parameter-inset);
  padding:0;border:0;border-bottom:1px solid var(--xd-border);border-radius:0;background:transparent;text-align:center;font-weight:650;
 }
 .card-parameters .parameter-title {display:block;align-content:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
