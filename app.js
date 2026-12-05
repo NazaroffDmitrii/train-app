@@ -6114,7 +6114,7 @@ function executionBadges(snapshot){
 function executionTagList(tags) {
   if(!tags?.length)return '';
   return `<span class="exercise-parameter-tags">${tags.map(({name,values})=>
-    `<span class="execution-badge"><span class="execution-badge-name">${escHtml(name)}</span> ${escHtml(values.join(', '))}</span>`
+    `<span class="execution-badge"><span class="execution-badge-name">${escHtml(name)}</span> ${escHtml(values.join(' · '))}</span>`
   ).join('')}</span>`;
 }
 function executionSummaryHtml(ex) {

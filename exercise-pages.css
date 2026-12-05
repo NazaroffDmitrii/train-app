@@ -681,6 +681,7 @@ button.nav-disc::after,.xe .card-toolbar :is(.card-back,.card-action)::after {co
 .xe .xe-role-field:not([open])>.xe-role-heading svg {transform:rotate(-90deg);}
 .xe .xe-role-selected {display:flex;flex-direction:row;align-items:stretch;flex-wrap:wrap;gap:5px;}
 .xe .xe-role-muscle {align-items:center;flex:100000 1 max-content;min-width:0;max-width:100%;min-height:37px;padding:2px 6px 2px 10px;}
+.xe [data-kind=movement] .xe-role-muscle {padding-block:0;}
 .xe .xe-role-muscle>div:first-child {display:flex;flex-wrap:wrap;align-items:center;gap:1px 6px;}
 .xe .xe-role-muscle>div>button,#exd-body .xd-section .exd-chip small {margin:0;border:0;border-radius:5px;padding:2px 5px;line-height:1.2;font-size:10px;background:color-mix(in srgb,currentColor 8%,transparent);}
 #exd-body .xd-section .exd-chip {flex-wrap:wrap;justify-content:flex-start;gap:2px 6px;min-height:37px;}
@@ -781,7 +782,7 @@ button.nav-disc::after,.xe .card-toolbar :is(.card-back,.card-action)::after {co
 #exd-body [data-section-kind=movement]>.xd-content>div {display:flex;flex-wrap:wrap;gap:5px;}
 #exd-body .xd-section[data-section-kind=movement] .xd-movement-link {
   flex:1 1 max-content;width:auto;min-width:0;max-width:100%;min-height:37px;
-  padding:9px 10px;border:1px solid var(--xd-inner-border);border-radius:10px;
+  padding:8px 10px;border:1px solid var(--xd-inner-border);border-radius:10px;
   background:var(--xd-inner);font-size:12px;line-height:1.45;overflow-wrap:anywhere;
 }
 
@@ -819,7 +820,7 @@ button.nav-disc::after,.xe .card-toolbar :is(.card-back,.card-action)::after {co
 html:not(.keyboard-navigation) :is(input,textarea,[contenteditable]):focus {outline:none;}
 
 /* Shared execution selector in the exercise card and its editor. */
-[data-section-kind=parameters] {--parameter-height:37px;--parameter-font:12px}
+[data-section-kind=parameters] {--parameter-height:37px;--parameter-font:12px;--parameter-inset:8px}
 [data-section-kind=parameters]>summary {display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:5px}
 .parameter-tags {grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}
 .parameter-tags>span {max-width:100%;padding:3px 8px;border-radius:7px;background:color-mix(in srgb,var(--xd-accent) 12%,var(--xd-card));font-size:13px;font-weight:600;overflow-wrap:anywhere}
@@ -838,11 +839,11 @@ html:not(.keyboard-navigation) :is(input,textarea,[contenteditable]):focus {outl
 .card-parameters .parameter-toolbar button[aria-pressed=true],.card-parameters .parameter-options button[aria-pressed=true] {border-color:var(--xd-accent);color:var(--xd-accent)}
 .card-parameters .parameter-options button[aria-pressed=true] {background:color-mix(in srgb,var(--xd-accent) 10%,var(--xd-card))}
 .card-parameters .parameter-group,.xe [data-parameter-rows] .xe-param-row {
- min-width:0;padding:8px 10px 10px;border:0;border-radius:13px;background:var(--xd-card);
+ min-width:0;padding:0 10px var(--parameter-inset);border:0;border-radius:13px;background:var(--xd-card);
 }
 .card-parameters .parameter-title,.xe .parameter-name {
- display:grid;align-items:center;box-sizing:border-box;height:var(--parameter-height);margin:0 0 8px;
- padding:0 0 4px;border:0;border-bottom:1px solid var(--xd-border);border-radius:0;background:transparent;text-align:center;font-weight:650;
+ display:grid;align-items:center;box-sizing:border-box;height:calc(1.3em + 2 * var(--parameter-inset) + 1px);margin:0 0 var(--parameter-inset);
+ padding:0;border:0;border-bottom:1px solid var(--xd-border);border-radius:0;background:transparent;text-align:center;font-weight:650;
 }
 .card-parameters .parameter-title {display:block;align-content:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xe .parameter-name {grid-template-columns:30px minmax(0,1fr) 30px}
@@ -884,8 +885,8 @@ html:not(.keyboard-navigation) :is(input,textarea,[contenteditable]):focus {outl
 
 /* The badges form one row in the card grid, wrapping independently of the date. */
 .exercise-parameter-tags {display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 6px;min-width:0;max-width:100%;margin-top:8px;grid-column:1/-1}
-.exercise-parameter-tags>.execution-badge {flex:0 1 auto;width:fit-content;max-width:100%;box-sizing:border-box;padding:4px 8px;border-radius:7px;line-height:1.45}
-.exercise-parameter-tags .execution-badge-name {font-weight:650;padding-inline-end:7px;margin-inline-end:3px;border-inline-end:1px solid color-mix(in srgb,currentColor 25%,transparent)}
+.exercise-parameter-tags>.execution-badge {flex:0 1 auto;width:fit-content;max-width:100%;box-sizing:border-box;padding:4px 8px;border-radius:7px;line-height:1.45;background:#29273e;color:#f0edf9}
+.exercise-parameter-tags .execution-badge-name {color:#d1c9eb;font-weight:650;padding-inline-end:7px;margin-inline-end:3px;border-inline-end:1px solid #55506b}
 #screen-exercises .ex-category-panel .ex-row:has(.exercise-moves):has(.exercise-session-link) .exercise-parameter-tags {grid-row:3}
 #exd-body .xd-section .exd-chip:has(small),.xe .xe-role-muscle>div:first-child:has(:is(small,[data-edit-bundles])),
 .xd-section-heading:has(.xd-section-parameters:not([hidden])),.xd-section-parameters {align-items:baseline}
