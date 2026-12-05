@@ -75,41 +75,6 @@
   function section(kind,content,open=false){
     return sectionShell(kind,{content,editing:true,open,count:count(kind)});
   }
-  function legacyChoices(){
-    if(!contextKey)return '';
-    const exercises=DATA.libraryExercises(editorUser,editorOptions.catalog),links=ExerciseDescriptions.legacyMap(exercises);
-    const members=exercises.filter(e=>e.id!==draft.id&&!links.has(e.id)&&!Object.values(ExerciseDescriptions.variants(e)).some(rule=>rule.sources?.length));
-    if(links.has(draft.id))return '';
-    const linked=variant().sources||[];
-    const chips=linked.map(id=>'<span class="xe-tag">'+E(exercises.find(e=>e.id===id)?.name||id)+'<button type="button" data-unlink="'+E(id)+'" aria-label="Снять привязку">×</button></span>').join('');
-    const candidates=members.filter(e=>!Object.values(draft.variants).some(rule=>rule.sources?.includes(e.id)));
-    if(!chips&&!candidates.length)return '';
-    return '<details class="xe-disclosure"><summary>Перенос прежней карточки</summary><div class="xe-disclosure-body">'+chips+
-      (candidates.length?'<label class="xe-field">Прежняя карточка<select data-legacy-source><option value="">Выберите упражнение</option>'+
-      candidates.sort((a,b)=>Number(!!seed?.groupId&&b.groupId===seed.groupId)-Number(!!seed?.groupId&&a.groupId===seed.groupId)||a.name.localeCompare(b.name,'ru')).map(e=>'<option value="'+E(e.id)+'">'+E(e.name)+'</option>').join('')+
-      '</select></label><button type="button" class="btn-chip" data-link-source>Привязать к выполнению</button>':'')+
-      '<p class="xe-note">После сохранения выбранная карточка и её подходы будут относиться к этому выполнению.</p></div></details>';
-  }
-  function linkSource(id){
-    const ex=DATA.libraryExercises(editorUser,editorOptions.catalog).find(item=>item.id===id);if(!ex)return;
-    const rule=variant(),old=ExerciseDescriptions.base(ex);
-    for(const kind of Object.keys(titles))if(!Object.hasOwn(rule,kind)&&JSON.stringify(old[kind])!==JSON.stringify(effective(kind)))rule[kind]=clone(old[kind]);
-    const ids=new Map();
-    for(const p of normalizeExecutionParameters(ex.atlas?.executionParameters)){
-      let dest=draft.parameters.find(other=>other.id===p.id||other.name===p.name);
-      if(!dest){dest=clone(p);draft.parameters.push(dest);}
-      else dest.options=[...new Set([...dest.options,...p.options])];
-      ids.set(p.id,dest.id);
-    }
-    for(const [key,oldRule] of Object.entries(ExerciseDescriptions.variants(ex))){
-      const values=new Map(context.map(v=>[v.id,v.value]));
-      for(const [id,value] of JSON.parse(key))values.set(ids.get(id)||id,value);
-      const target=keyFor([...values].map(([id,value])=>({id,value})));
-      draft.variants[target]={...clone(oldRule),...draft.variants[target]};
-    }
-    rule.sources=[...new Set([...(rule.sources||[]),id])];
-    render(root.querySelector('.xe-body').scrollTop);touch();
-  }
   function classificationContent(kind){
     const choices=kind==='groups'?(editorOptions.catalog?DATA.atlasGroups():DATA.getAllCategories(editorUser)):['global','regional','local'];
     const current=[effective(kind)].flat().filter(Boolean);
@@ -289,8 +254,6 @@
     });root.addEventListener('change',changed);
     const body=root.querySelector('.xe-body');
     root.onclick=event=>{if(!validContext()){dispose();return;}const button=event.target.closest('button');if(!button)return;
-      if(button.hasAttribute('data-link-source')){collect();linkSource(root.querySelector('[data-legacy-source]').value);return;}
-      if(button.hasAttribute('data-unlink')){collect();variant().sources=variant().sources.filter(id=>id!==button.dataset.unlink);render(body.scrollTop);touch();return;}
       if(button.hasAttribute('data-class-value')){
         const row=button.closest('[data-kind]'),kind=row.dataset.kind,value=button.dataset.classValue;
         if(kind==='groups'){
@@ -378,7 +341,7 @@
     if(tags.innerHTML!==html)tags.innerHTML=html;
   }
   function additionalContent(){
-    return field('Материалы · ссылка','xe-media',effective('media'),'Фото, видео, документ или другая ссылка')+field('Дополнительно','xe-tip',effective('tip'),'Любая дополнительная информация',true)+legacyChoices();
+    return field('Материалы · ссылка','xe-media',effective('media'),'Фото, видео, документ или другая ссылка')+field('Дополнительно','xe-tip',effective('tip'),'Любая дополнительная информация',true);
   }
   function selectContext(values){
     const body=root.querySelector('.xe-body'),scroll=body.scrollTop;

@@ -2772,7 +2772,8 @@ function toastLifetime(duration) {
 function addToastClose() {
   const button = document.createElement('button');
   button.className = 'toast-close'; button.type = 'button';
-  button.textContent = '×'; button.setAttribute('aria-label', 'Закрыть уведомление');
+  button.setAttribute('aria-label', 'Закрыть уведомление');
+  button.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3.5 3.5 9 9m0-9-9 9"/></svg>';
   button.addEventListener('click', dismissToast);
   toastEl.append(button);
 }

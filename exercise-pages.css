@@ -822,6 +822,7 @@ html:not(.keyboard-navigation) :is(input,textarea,[contenteditable]):focus {outl
 /* Shared execution selector in the exercise card and its editor. */
 [data-section-kind=parameters] {--parameter-height:37px;--parameter-font:12px;--parameter-inset:8px}
 [data-section-kind=parameters]>summary {display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:5px}
+[data-section-kind=parameters]:not([open])>summary {padding-bottom:0}
 .parameter-tags {grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}
 .parameter-tags>span {max-width:100%;padding:3px 8px;border-radius:7px;background:color-mix(in srgb,var(--xd-accent) 12%,var(--xd-card));font-size:13px;font-weight:600;overflow-wrap:anywhere}
 [data-section-kind=parameters][open]>summary .parameter-tags {display:none}
