@@ -94,18 +94,23 @@
       days: [{ name: "Тренировка 1", items: [] }], active: 0,
     };
   }
+  function draftKey() {
+    const parts = [draftContext.owner, draftContext.profile];
+    if (draftContext.type === 'run') parts.push('run');
+    return 'train_constructor_draft_' + JSON.stringify(parts);
+  }
   function persist() {
     if (editingTemplates) return;
     try {
       if(!draftContext||draftContext.owner!==Auth.userId()||draftContext.profile!==DATA.getCurrentUser())throw Error('Контекст изменился');
-      localStorage.setItem('train_constructor_draft_'+JSON.stringify([draftContext.owner,draftContext.profile]),JSON.stringify(workout));
+      localStorage.setItem(draftKey(),JSON.stringify(workout));
     }catch{showToast('Не удалось сохранить черновик конструктора. Не закрывайте страницу.');}
   }
   function loadWorkout() {
     try {
-      let r = localStorage.getItem('train_constructor_draft_'+JSON.stringify([draftContext.owner,draftContext.profile]));
+      let r = localStorage.getItem(draftKey());
       const legacy=localStorage.getItem(`train_constructor_${draftContext.profile}`);
-      if(!r&&legacy&&confirm('Есть старый план конструктора без отметки аккаунта. Это ваш план? Скопировать его в текущий аккаунт? Исходник сохранится.'))r=legacy;
+      if(!r&&draftContext.type !== 'run'&&legacy&&confirm('Есть старый план конструктора без отметки аккаунта. Это ваш план? Скопировать его в текущий аккаунт? Исходник сохранится.'))r=legacy;
       if (r) { const d = JSON.parse(r); if (d && Array.isArray(d.days) && d.days.length) {
         d.priority = d.priority || []; d.restrictions = d.restrictions || []; d.equipOff = d.equipOff || []; d.pins = d.pins || {};
         for(const day of d.days)for(const item of day.items||[]){
@@ -455,8 +460,8 @@
 
   function saveAsTemplates(baseName = "Тренировка") {
     const uid = DATA.getCurrentUser(), list = DATA.getTemplates(uid);
-    const days = editingTemplates ? workout.days : workout.days.filter(d => d.items.length);
-    if (!days.length) { showToast("План пуст — добавь упражнения"); return; }
+    const days = workout.days;
+    if (!editingTemplates && !hasPlannedTraining()) { showToast("План пуст — добавь упражнения"); return; }
     if (editingTemplates && JSON.stringify(templateDays(list, editingTemplates.id)) !== editingTemplates.snapshot) {
       showToast("Шаблоны изменились. Открой план заново."); return;
     }
@@ -471,7 +476,7 @@
     }
     const saved = days.map(d => {
       const day = workout.days.indexOf(d)+1;
-      const tpl = creating ? DATA.newTemplate(workout.days.length === 1 ? baseName : baseName + " День " + day)
+      const tpl = creating ? DATA.newTemplate(workout.days.length === 1 ? baseName : baseName + " День " + day, d.type)
         : list.find(t => t.id === d.templateId);
       const before = JSON.stringify(tpl);
       if (creating) {
@@ -499,11 +504,11 @@
   function requestSaveTemplates() {
     if (!resultContext()()) return;
     if (editingTemplates) { saveAsTemplates(); return; }
-    if (!workout.days.some(d=>d.items.length)) { showToast('План пуст — добавь упражнения'); return; }
+    if (!hasPlannedTraining()) { showToast('План пуст — добавь упражнения'); return; }
     const valid = resultContext();
     window.openNameModal({
       title: workout.days.length > 1 ? 'Название серии шаблонов' : 'Название шаблона',
-      placeholder: 'Например, Силовая программа', initialValue: '', confirmLabel: 'Сохранить',
+      placeholder: draftContext.type === 'run' ? 'Например, Кардио на неделю' : 'Например, Силовая программа', initialValue: '', confirmLabel: 'Сохранить',
       onConfirm: name => { if(valid() && name.trim()) saveAsTemplates(name.trim()); },
     });
   }
@@ -564,6 +569,7 @@
   }
   function parametersChanged() { return !!(_hasPlan && _resultSnapshot && parameterKey(workout) !== parameterKey(_resultSnapshot)); }
   function parameterFooterHtml() {
+    if (draftContext.type === 'run') return '<button type="button" id="wk-manual" class="sg-primary">Собрать кардиотренировку</button>';
     const changed = parametersChanged(), count = _resultSnapshot?.days.reduce((n,d) => n+d.items.length,0) || 0;
     const word = count % 10 === 1 && count % 100 !== 11 ? 'упражнение' : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 10 || count % 100 >= 20) ? 'упражнения' : 'упражнений';
     return `${_hasPlan ? `<button type="button" id="wk-resume" class="sg-plan-state ${changed ? 'changed' : 'ready'}"><span>${changed ? 'Параметры изменились <small>· план прежний</small>' : `План готов · ${count} ${word}`}</span><em>К плану ${icon('chevron')}</em></button>` : ''}<div class="sg-parameter-actions"><button type="button" class="sg-manual-button" id="wk-manual">${icon('edit')}Вручную</button><button type="button" class="sg-primary" id="wk-generate">${icon('spark')}Сгенерировать</button></div>`;
@@ -605,7 +611,11 @@
       return `<div class="sg-movement-option ${excluded ? 'excluded' : !on ? 'inactive' : ''}"><button type="button" class="sg-movement-select-row" data-movement-action="select" data-name="${esc(c.name)}" aria-pressed="${on}" aria-label="Включить в план: ${esc(c.name)}"><span class="sg-checkbox ${on ? 'priority' : ''}">${on ? icon('check') : ''}</span><span>${esc(c.name)}<small>${esc(movementHint(c))}</small></span></button><div class="sg-movement-tools">${main ? `<button type="button" data-movement-action="exclude" data-name="${esc(c.name)}" class="${excluded ? 'excluded' : ''}" aria-pressed="${excluded}" aria-label="Исключить: ${esc(c.name)}">${icon('ban')}</button>` : ''}<button type="button" data-movement-action="priority" data-name="${esc(c.name)}" class="${priority ? 'priority' : ''}" aria-pressed="${priority}" aria-label="Приоритет: ${esc(c.name)}">${icon('star')}</button></div></div>`;
     }).join('')}</div><div class="sg-movement-done"><button type="button" class="sg-primary" data-close>Готово</button></div>`;
   }
+  function splitDaysHtml() {
+    return `<div class="sg-card"><div class="sg-label"><span>Дней в сплите</span><span>${draftContext.type === 'run' ? 'Кардио' : workout.splitDays === 1 ? 'Fullbody' : workout.splitDays + ' тренировки'}</span></div><div class="sg-days-select">${[1,2,3,4].map(n => `<button type="button" data-split="${n}" class="${n === workout.splitDays ? 'selected' : ''}" aria-pressed="${n === workout.splitDays}">${n}</button>`).join("")}</div></div>`;
+  }
   function parameterHtml() {
+    if (draftContext.type === 'run') return splitDaysHtml();
     const levels = Object.keys(READINESS), details = READY_DETAILS[workout.readiness];
     const total = goalCats().filter(c => !workout.restrictions.includes(c.name)).reduce((s,c) => s + targetFor(c.name), 0);
     const perDay = Math.ceil(total / workout.splitDays), suggestion = Math.min(4, Math.ceil(total / VOL_MAX));
@@ -614,7 +624,7 @@
     const stepper = (field, label, value, min, max) => `<div><label class="sg-label" for="sg-${field}">${label}</label><div class="sg-stepper"><button type="button" data-step="${field}" data-delta="-1" aria-label="Уменьшить: ${label}" ${+value <= min ? 'disabled' : ''}>${icon("minus")}</button><input id="sg-${field}" data-number="${field}" aria-label="${label}" inputmode="numeric" type="number" min="${min}" max="${max}" step="1" value="${esc(value)}"><button type="button" data-step="${field}" data-delta="1" aria-label="Увеличить: ${label}" ${+value >= max ? 'disabled' : ''}>${icon("plus")}</button></div></div>`;
     return `<div class="sg-card sg-readiness-card"><div class="sg-label"><span>Готовность</span><b>${["Начинаем бережно","Рабочий режим","Можно прогрессировать"][levels.indexOf(workout.readiness)]}</b></div><div class="sg-levels">${levels.map((n,i) => `<button type="button" data-readiness="${n}" aria-pressed="${n === workout.readiness}" class="${n === workout.readiness ? 'selected' : ''}"><span class="sg-bars" aria-hidden="true">${[0,1,2].map(j => `<i class="${j <= i ? 'lit' : ''}"></i>`).join("")}</span>${n[0].toUpperCase()+n.slice(1)}</button>`).join("")}</div><div class="sg-details">${details.map((d,i) => `<div class="sg-readiness-tile"><div class="sg-readiness-label">${icon(["clock","calendar","heart","bed"][i])}<span>${READY_LABELS[i]}</span></div><b>${esc(d)}</b><div class="sg-readiness-meter" aria-hidden="true">${[0,1,2].map(j=>`<i class="${j<=levels.indexOf(workout.readiness)?'lit':''}"></i>`).join('')}</div></div>`).join("")}</div></div>
       <div class="sg-card sg-prescription"><div class="sg-two">${stepper("target", "Подходов", workout.target, 1, 10)}${stepper("reps", "Повторов", workout.reps, 1, 30)}</div><p class="sg-note">${icon("info")}<span>Для твоей готовности эффективно до ${READINESS[workout.readiness].effective} подходов на мышечную группу</span></p></div>
-      <div class="sg-card"><div class="sg-label"><span>Дней в сплите</span><span>${workout.splitDays === 1 ? 'Fullbody' : workout.splitDays + ' тренировки'}</span></div><div class="sg-days-select">${[1,2,3,4].map(n => `<button type="button" data-split="${n}" class="${n === workout.splitDays ? 'selected' : ''}" aria-pressed="${n === workout.splitDays}">${n}</button>`).join("")}</div></div>
+      ${splitDaysHtml()}
       ${movementCardHtml()}
       <div class="sg-card"><div class="sg-row sg-between sg-volume-heading"><div class="sg-row"><b class="sg-big">${perDay}</b><span class="sg-muted">${plural(perDay)}<br>на тренировку</span></div><span class="sg-muted sg-volume-guide">рекомендуем до ${VOL_MAX}</span></div><div class="sg-ticks" aria-hidden="true">${Array.from({length:Math.max(30,ticks)},(_,i) => `<i style="${i < ticks ? 'background:'+(i < VOL_MAX ? '#a99cff' : '#f5c542') : ''}"></i>`).join("")}</div><div class="sg-volume-note" style="color:${color}">${icon(status.icon)}<span>${status.text}</span>${status.severe && suggestion !== workout.splitDays ? `<button type="button" class="sg-action-button" data-split="${suggestion}">Разделить на ${suggestion} дн.</button>` : ''}</div></div>`;
   }
@@ -713,7 +723,7 @@
     if (workout.days.length === 1) return '';
     const selected=di=>_viewDay===di;
     const cell=(di,label,value)=>`<button type="button" data-rp-day="${di===null?'all':di}" class="${selected(di)?'on':''}" style="${di===null?'--day-color:#4a4a62':dayStyle(di)}" aria-pressed="${selected(di)}"><span>${label}</span><small>${value}${workout.days.length<4 && typeof value === 'number'?' подх.':''}</small><i></i></button>`;
-    return `<div class="sg-card rp-days"><div>${cell(null,'Все',totalVolume())}${workout.days.map((d,i)=>cell(i,(workout.days.length<4?'День ':'Д')+(i+1),d.type === 'run' ? 'Бег' : dayVolume(d))).join('')}</div>${workout.days.length>=4?'<p class="rp-caption">Подходов по дням</p>':''}</div>`;
+    return `<div class="sg-card rp-days"><div>${cell(null,'Все',totalVolume())}${workout.days.map((d,i)=>cell(i,(workout.days.length<4?'День ':'Д')+(i+1),d.type === 'run' ? 'Кардио' : dayVolume(d))).join('')}</div>${workout.days.length>=4?'<p class="rp-caption">Подходов по дням</p>':''}</div>`;
   }
   function resultHtml() {
     if(_viewDay!==null&&!workout.days[_viewDay])_viewDay=null;
@@ -722,7 +732,7 @@
     const strength = workout.days.some(d => d.type !== 'run');
     const addButton = visible.some(({d}) => d.type !== 'run') ? '<button type="button" class="rp-add" data-rp-add>+ Добавить</button>' : '';
     return `${strength ? coverageHtml() : ''}${dayTabsHtml()}${splitNotice}
-      <div class="rp-exercises-heading"><b>${strength ? "Упражнения · " + count : "Беговой план"}</b>${addButton}</div>
+      <div class="rp-exercises-heading"><b>${strength ? "Упражнения · " + count : "Кардиоплан"}</b>${addButton}</div>
       <div class="rp-groups">${visible.map(({d,di}) => resultDayHtml(d,di)).join('')}</div>`;
   }
 
@@ -731,7 +741,7 @@
       ? `<input class="rp-day-name" data-day-name="${di}" aria-label="Название шаблона, день ${di+1}" value="${esc(day.name)}">`
       : `<span>День ${di+1}</span>`;
     const run = day.type === 'run';
-    const meta = run ? 'Бег' : dayVolume(day)+' подх. · '+day.items.length+' упр.';
+    const meta = run ? 'Кардио' : dayVolume(day)+' подх. · '+day.items.length+' упр.';
     const items = day.items.map((item,i) => resultItemHtml(item,di,i)).join('');
     const body = run ? runDayHtml(day,di) : `<div class="wk-plan rp-plan ${_cEdit?'wk-editing':''}" data-di="${di}">
       ${items || '<p class="sg-empty sg-muted">Нет упражнений. Добавь из базы или выбери движение на радаре.</p>'}</div>`;
@@ -767,15 +777,15 @@
     $('screen-constructor').classList.toggle('sg-result', result);
     $('constructor-title').textContent = result ? 'План' : 'Параметры';
     const caption = $('constructor-group');
-    caption.hidden = !editingTemplates?.group;
-    caption.textContent = editingTemplates?.group || '';
+    caption.hidden = false;
+    caption.textContent = result && !editingTemplates ? 'Параметры' : 'Шаблоны';
     $('constructor-step').hidden = !!editingTemplates;
     $('constructor-step').setAttribute('aria-label', `Шаг ${result ? 2 : 1} из 2`);
     $('constructor-step').innerHTML = `<span>${result ? '2/2' : '1/2'}</span><div class="sg-step-track"><i class="selected"></i><i class="${result ? 'selected' : ''}"></i></div>`;
     if (!result) el.innerHTML = parameterHtml();
     else el.innerHTML = resultHtml();
     $('constructor-footer').classList.toggle('sg-footer-parameters', !result && !_cEdit);
-    $('constructor-footer').innerHTML = _cEdit ? '<button type="button" class="sg-primary" id="wk-edit-done">Готово</button>' : result ? `<button type="button" class="sg-primary" id="wk-save" ${!editingTemplates && !workout.days.some(d => d.items.length) ? 'disabled' : ''}>Сохранить ${editingTemplates ? 'изменения' : workout.days.filter(d => d.items.length).length > 1 ? 'шаблоны' : 'шаблон'}</button>${workout.manual ? '' : `<button type="button" class="sg-refresh" id="wk-generate" aria-label="Сгенерировать заново, сохранив закреплённые упражнения">${icon('refresh')}</button>`}` : parameterFooterHtml();
+    $('constructor-footer').innerHTML = _cEdit ? '<button type="button" class="sg-primary" id="wk-edit-done">Готово</button>' : result ? `<button type="button" class="sg-primary" id="wk-save" ${!editingTemplates && !hasPlannedTraining() ? 'disabled' : ''}>Сохранить ${editingTemplates ? 'изменения' : workout.days.length > 1 ? 'шаблоны' : 'шаблон'}</button>${workout.manual ? '' : `<button type="button" class="sg-refresh" id="wk-generate" aria-label="Сгенерировать заново, сохранив закреплённые упражнения">${icon('refresh')}</button>`}` : parameterFooterHtml();
     wire(); persist(); el.scrollTop = scroll;
     if(focusData.length) [...el.querySelectorAll('button,[tabindex]')].find(n=>focusData.every(([k,v])=>n.getAttribute(k)===v))?.focus({preventScroll:true});
   }
@@ -785,8 +795,15 @@
     workout = JSON.parse(JSON.stringify(_resultSnapshot)); _expandedItem = null; _step = 'result'; render();
     $('constructor-scroll').scrollTop = 0;
   }
+  function hasPlannedTraining() {
+    return workout.days.some(d => d.type === "run" || d.items.length);
+  }
   function startManual() {
-    workout.days = Array.from({length:workout.splitDays},(_,i) => ({name: DAY_LETTERS[i], items:[]}));
+    workout.days = Array.from({length:workout.splitDays},(_,i) => {
+      if (draftContext.type === "run") return workout.days[i]?.type === "run" ? workout.days[i] :
+        {name:DAY_LETTERS[i], type:"run", run:{runType:"easy"}, items:[]};
+      return {name:DAY_LETTERS[i], items:[]};
+    });
     _viewDay = null; _expandedItem = null; _selectedMovement = null; _warningIndex = 0;
     workout.active = 0; workout.manual = true; workout.splitFromSingle = false;
     _sessionActive = true; _hasPlan = true; _step = 'result'; _coverageLevel = 1; render(); $('constructor-scroll').scrollTop = 0;
@@ -886,6 +903,7 @@
       const run = workout.days[+n.dataset.runDay].run, key = n.dataset.field;
       run[key] = n.type === 'number' ? (Number(n.value) || null) : (n.value.trim() || null);
       if (key === 'duration') run.durationSec = n.value ? n.value.split(':').reduce((acc,v) => acc*60+Number(v),0) : null;
+      persist();
     });
     on('[data-rp-day]', n => { _viewDay = n.dataset.rpDay === 'all' ? null : +n.dataset.rpDay; if(_viewDay!==null)workout.active=_viewDay; render(); });
     on('[data-rp-add]', () => { workout.active=additionDay(); if (editingTemplates) openExercisePicker(); else openSheet('add'); });
@@ -1118,12 +1136,12 @@
       if (_step === 'result') { setParameters(); return true; }
       return false;
     },
-    init({ resume = false, templateId = null } = {}) {
+    init({ resume = false, templateId = null, type = "strength" } = {}) {
       if (resume && _sessionActive && _hasPlan && workout && draftContext?.owner === Auth.userId() && draftContext?.profile === DATA.getCurrentUser()) {
         loadData(); _step = 'result'; render(); return;
       }
       endSession(); _sessionActive = true;
-      draftContext={owner:Auth.userId(),profile:DATA.getCurrentUser()};
+      draftContext={owner:Auth.userId(),profile:DATA.getCurrentUser(),type};
       loadData();
       _cEdit = false; _keepVolume = false;
       if (templateId) { loadTemplatePlan(templateId); return; }

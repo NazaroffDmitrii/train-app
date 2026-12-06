@@ -2838,7 +2838,7 @@ button[id$="back-btn"] svg { width: 17px; height: 17px; }
 .s-cards-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:16px; }
 .s-card { background:var(--panel); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:12px 14px; }
 .s-card-full { grid-column:1/-1; margin-bottom:16px; }
-/* Заголовок детальной карточки крупнее (СИЛОВЫЕ/БЕГОВЫЕ ТРЕНИРОВКИ) */
+/* Заголовок детальной карточки крупнее (СИЛОВЫЕ/КАРДИО ТРЕНИРОВКИ) */
 .s-card-full > .s-type-label { font-size:12.5px; margin-bottom:11px; }
 .s-card-blue { border-color:rgba(124,108,230,0.22); background:rgba(124,108,230,0.06); }
 .s-card-green { border-color:rgba(52,211,153,0.18); background:rgba(52,211,153,0.05); }
@@ -4436,14 +4436,14 @@ button.btn-chip[id$="back-btn"] svg,#settings-back svg { width:19px; height:19px
           </svg>
           <span class="type-orb-label">Силовая</span>
         </button>
-        <button class="type-orb type-orb--run" id="run-orb" data-type="run" aria-label="Беговая тренировка">
+        <button class="type-orb type-orb--run" id="run-orb" data-type="run" aria-label="Кардиотренировка">
           <span class="type-orb-glow"></span><span class="type-orb-ring"></span><span class="type-orb-outline"></span>
           <span class="type-orb-pulse"></span><span class="type-orb-pulse type-orb-pulse--second"></span>
           <svg class="type-orb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 6.5v10.2a1.3 1.3 0 0 0 1.3 1.3h15.4a1.3 1.3 0 0 0 1.3-1.3v-1.4c0-1.4-.9-2.5-2.2-2.9l-3.6-1.1-4.5-5.1c-.5 2-1.8 3.4-3.5 3.4C5.7 9.6 4.3 8.5 3 6.5Z"/>
             <path d="M3 15h17.8M11 9.5l2-1.5M13 11.8l2-1.5"/>
           </svg>
-          <span class="type-orb-label">Бег</span>
+          <span class="type-orb-label">Кардио</span>
         </button>
 
         <button class="launcher-return-dots" id="launcher-return-dots" type="button" aria-label="Вернуть один круг">
@@ -4487,7 +4487,7 @@ button.btn-chip[id$="back-btn"] svg,#settings-back svg { width:19px; height:19px
   <!-- ===== ЭКРАН 3: силовая тренировка ===== -->
   <section id="screen-workout" class="screen screen-workout slide-right">
     <div class="workout-header">
-      <div class="workout-header-top">
+      <small class="page-parent" data-page-parent hidden></small><div class="workout-header-top">
         <input class="workout-name-input" id="workout-name-input" aria-label="Название тренировки" value="Силовая тренировка" placeholder="Название">
         <div class="timer-chip">
           <span id="workout-timer">00:00</span>
@@ -4527,13 +4527,13 @@ button.btn-chip[id$="back-btn"] svg,#settings-back svg { width:19px; height:19px
     </div>
   </section>
 
-  <!-- ===== ЭКРАН 4: пробежка ===== -->
+  <!-- ===== ЭКРАН 4: кардиотренировка ===== -->
   <section id="screen-run" class="screen screen-run slide-right">
     <div class="run-header">
       <button class="nav-disc btn-chip" id="run-back-btn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
       </button>
-      <div class="run-header-title">Пробежка</div>
+      <div class="run-header-title"><small class="page-parent" data-page-parent hidden></small>Кардиотренировка</div>
       <button class="btn-chip primary" id="run-save-btn">Завершить</button>
     </div>
 
@@ -4604,7 +4604,7 @@ button.btn-chip[id$="back-btn"] svg,#settings-back svg { width:19px; height:19px
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
         </button>
         <div class="exercise-list-heading">
-          <div class="exercise-library-caption" id="exercise-library-caption">Моя библиотека</div>
+          <div class="exercise-library-caption" id="exercise-library-caption" hidden></div>
           <div class="exercises-header-title">Упражнения</div>
         </div>
         <div class="ex-nav-anchor" id="exercise-section-nav" hidden>
@@ -4657,7 +4657,7 @@ button.btn-chip[id$="back-btn"] svg,#settings-back svg { width:19px; height:19px
     <div class="exercises-header">
       <div class="exercises-header-top">
         <button type="button" class="nav-disc btn-chip" id="exercise-reference-back" aria-label="Назад к предыдущему разделу"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></button>
-        <div class="reference-header-heading"><div class="exercises-header-title" id="exercise-reference-title">Справочники</div><p id="exercise-reference-summary" class="reference-page-summary" aria-live="polite" hidden></p><div id="exercise-reference-meta" class="reference-header-meta" hidden><span id="exercise-reference-type" class="movement-group-chip" hidden></span><button type="button" id="exercise-reference-group" class="movement-group-chip" data-ref-action="group" hidden></button></div><div id="exercise-reference-group-meta" class="reference-header-meta group-detail-meta" hidden></div><svg id="exercise-reference-connector" viewBox="0 0 29 44" preserveAspectRatio="none" fill="none" aria-hidden="true" hidden><path d="M29 0V8C29 25 0 24 0 38V44" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg></div>
+        <div class="reference-header-heading"><small class="page-parent" data-page-parent hidden></small><div class="exercises-header-title" id="exercise-reference-title">Справочники</div><p id="exercise-reference-summary" class="reference-page-summary" aria-live="polite" hidden></p><div id="exercise-reference-meta" class="reference-header-meta" hidden><span id="exercise-reference-type" class="movement-group-chip" hidden></span><button type="button" id="exercise-reference-group" class="movement-group-chip" data-ref-action="group" hidden></button></div><div id="exercise-reference-group-meta" class="reference-header-meta group-detail-meta" hidden></div><svg id="exercise-reference-connector" viewBox="0 0 29 44" preserveAspectRatio="none" fill="none" aria-hidden="true" hidden><path d="M29 0V8C29 25 0 24 0 38V44" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg></div>
         <button type="button" class="nav-disc" id="exercise-reference-edit" data-ref-action="edit-item" aria-label="Редактировать движение" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
         <svg id="exercise-reference-number" viewBox="0 0 232 180" role="img" aria-label="Количество упражнений" hidden><text id="exercise-reference-count" x="226" y="144" text-anchor="end"></text></svg>
         <span class="exd-source" id="exercise-reference-scope" hidden></span>
@@ -4711,7 +4711,7 @@ button.btn-chip[id$="back-btn"] svg,#settings-back svg { width:19px; height:19px
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="9.5" width="3" height="5" rx="1"/><rect x="19" y="9.5" width="3" height="5" rx="1"/><rect x="6" y="7.5" width="2.6" height="9" rx="1"/><rect x="15.4" y="7.5" width="2.6" height="9" rx="1"/><line x1="8.6" y1="12" x2="15.4" y2="12"/></svg>
       </div>
       <div>
-        <div class="detail-screen-title" id="stat-chart-title">Упражнение</div>
+        <small class="page-parent" data-page-parent hidden></small><div class="detail-screen-title" id="stat-chart-title">Упражнение</div>
         <div class="detail-screen-meta" id="stat-chart-meta"></div>
       </div>
     </div>
@@ -4726,19 +4726,11 @@ button.btn-chip[id$="back-btn"] svg,#settings-back svg { width:19px; height:19px
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
         </button>
         <div class="exercise-list-heading">
-          <div class="exercise-library-caption">Моя библиотека</div>
+          <div class="exercise-library-caption" id="templates-parent" hidden>Шаблоны</div>
           <div class="exercises-header-title" id="templates-title">Шаблоны</div>
         </div>
-        <div class="ex-nav-anchor" id="templates-nav">
-          <button type="button" class="ex-nav-trigger" id="templates-add-btn" aria-controls="templates-add-menu" aria-expanded="false" aria-label="Действия с шаблонами"><span class="ex-nav-mark" aria-hidden="true"></span></button>
-          <div class="ex-nav-shell"><div class="ex-nav-sheet">
-            <div class="ex-nav-title">Шаблоны</div>
-            <div class="ex-nav-options" id="templates-add-menu" role="group" aria-label="Действия с шаблонами" inert>
-              <button type="button" data-template-add="template"><span aria-hidden="true">＋</span><span class="ex-nav-label">Добавить шаблон</span></button>
-              <button type="button" data-template-add="group"><span aria-hidden="true">＋</span><span class="ex-nav-label">Создать группу</span></button>
-              <button type="button" id="templates-archive-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8h16v12H4zM3 4h18v4H3zM9 12h6"/></svg><span class="ex-nav-label">Архив</span></button>
-            </div>
-          </div></div>
+        <div class="ex-nav-anchor">
+          <button type="button" class="nav-disc btn-chip" id="templates-archive-btn" aria-label="Архив"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16v12H4zM3 4h18v4H3zM9 12h6"/></svg></button>
         </div>
       </div>
     </div>
@@ -4746,11 +4738,17 @@ button.btn-chip[id$="back-btn"] svg,#settings-back svg { width:19px; height:19px
       <div role="group" aria-label="Тип шаблона">
         <button type="button" data-template-filter="all">Все</button>
         <button type="button" data-template-filter="strength">Силовые</button>
-        <button type="button" data-template-filter="run">Бег</button>
+        <button type="button" data-template-filter="run">Кардио</button>
       </div>
       <button type="button" id="templates-view-btn" aria-label="Отображать по группам">По группам</button>
     </div>
-    <div class="exercises-scroll" id="templates-scroll"></div>
+    <div class="exercises-scroll" id="templates-scroll">
+      <div class="tpl-build" id="templates-build" role="group" aria-label="Собрать тренировку">
+        <button type="button" data-build-type="strength" aria-label="Собрать силовую тренировку"></button>
+        <button type="button" data-build-type="run" aria-label="Собрать кардиотренировку"></button>
+      </div>
+      <div id="templates-list" class="tpl-list"></div>
+    </div>
   </section>
 
   <!-- ===== ЭКРАН: конструктор тренировок ===== -->
@@ -4802,7 +4800,7 @@ button.btn-chip[id$="back-btn"] svg,#settings-back svg { width:19px; height:19px
         <span class="ex-form-label">Тип</span>
         <div class="ex-form-chip-group" id="exercise-form-type-group">
           <button class="ex-form-chip selected" data-type="strength">Силовое</button>
-          <button class="ex-form-chip" data-type="run">Бег</button>
+          <button class="ex-form-chip" data-type="run">Кардио</button>
         </div>
       </div>
       <div class="ex-form-field">
@@ -4856,7 +4854,7 @@ button.btn-chip[id$="back-btn"] svg,#settings-back svg { width:19px; height:19px
     <div class="modal">
       <h2 class="modal-title" id="type-modal-title">Какая тренировка?</h2>
       <button class="modal-option modal-option--strength" data-type="strength">Силовая</button>
-      <button class="modal-option modal-option--run" data-type="run">Бег</button>
+      <button class="modal-option modal-option--run" data-type="run">Кардио</button>
       <button class="modal-cancel" id="modal-cancel">Отмена</button>
     </div>
   </div>
@@ -4968,7 +4966,7 @@ button.btn-chip[id$="back-btn"] svg,#settings-back svg { width:19px; height:19px
       </div>
       <span class="wd-header-context">История тренировки</span>
       <div class="wd-header-title" style="flex:1;min-width:0;">
-        <div class="detail-screen-title" id="detail-screen-title">Тренировка</div>
+        <small class="page-parent" data-page-parent hidden></small><div class="detail-screen-title" id="detail-screen-title">Тренировка</div>
         <div class="detail-screen-meta" id="detail-screen-meta"></div>
       </div>
       <span class="wd-duration" id="detail-duration"></span>
@@ -5007,7 +5005,7 @@ button.btn-chip[id$="back-btn"] svg,#settings-back svg { width:19px; height:19px
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
       </button>
       <div style="flex:1;min-width:0;">
-        <div class="detail-screen-title" id="msd-title">Мышца</div>
+        <small class="page-parent" data-page-parent hidden></small><div class="detail-screen-title" id="msd-title">Мышца</div>
         <div class="detail-screen-meta" id="msd-meta"></div>
       </div>
       <button class="nav-disc btn-chip" id="msd-edit-btn" title="Редактировать">

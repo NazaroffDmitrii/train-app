@@ -46,10 +46,10 @@
       const span=document.createElement('span');span.className='title-word';span.textContent=word;return span;
     });
   }
-  function fillCardHeader(header,{back,action,title,name,kind,hero,extra}){
+  function fillCardHeader(header,{back,action,title,name,kind,hero,extra,parentPage}){
     header.className='xd-fixed-header card-header';
     const toolbar=document.createElement('div');toolbar.className='detail-screen-header card-toolbar';
-    const kicker=document.createElement('span');kicker.className='read-kicker';kicker.textContent=kind==='section'?'Раздел':'Упражнение';
+    const kicker=document.createElement('span');kicker.className='read-kicker';kicker.textContent=parentPage || (kind==='section'?'Раздел':'Упражнение');
     back.classList.add('card-back');action?.classList.add('card-action');title.classList.add('card-title');
     const left=document.createElement('div'),right=document.createElement('div');
     left.className='card-nav-left';right.className='card-nav-right';
@@ -206,7 +206,7 @@
    family:'Группа вариантов',variation:'Название варианта',movementGroup:'Группа движений',format:'Формат'};
  function describeField(key,value){
    if(key==='level')return LEVEL_LABELS[value]||value;
-   if(key==='format')return value==='run'?'Бег':'Силовое';
+   if(key==='format')return value==='run'?'Кардио':'Силовое';
    if(key==='muscles')return value.map(m=>[m.muscle,(m.bundles||[]).join(' · '),m.role==='target'?'основная':'вспомогательная'].filter(Boolean).join(' · ')).join('\n');
    if(key==='mistakes')return value.map(m=>[m.problem,m.correction].filter(Boolean).join(' → ')).join('\n');
    if(key==='parameters')return value.map(p=>p.name+' — '+p.options.map(v=>v===p.defaultValue?v+' ★':v).join(', ')).join('\n');
@@ -392,7 +392,7 @@
    let header=screen.querySelector('.card-header');
    if(!header){header=document.createElement('header');screen.prepend(header);}
    title.className='card-title';title.setAttribute('role','heading');title.setAttribute('aria-level','1');
-   fillCardHeader(header,{back,action,title,name:resolved.exercise.name,kind:ex.kind,hero,extra});
+   fillCardHeader(header,{back,action,title,name:resolved.exercise.name,kind:ex.kind,hero,extra,parentPage:screen.dataset.parentPage});
    oldToolbar?.remove();
    const material=media||(ex.media&&isHttpUrl(ex.media)?body.querySelector('a.exd-video-btn'):null);
    if(!catalog&&!options.previewExercise)mountCatalogUpdate(screen,tree,ex,returnScreen,userId,options);

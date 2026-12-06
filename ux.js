@@ -6,7 +6,7 @@ const UX = (() => {
   function sync(){
     for(const el of isolated)el.inert=false;isolated.clear();
     const screen=document.querySelector('.screen.active');
-    for(const el of document.querySelectorAll('.screen')){el.inert=el!==screen;el.setAttribute('aria-hidden',String(el!==screen));name(el,({ 'screen-menu':'Главная','screen-profile':'Профили','screen-exercises':'Упражнения','screen-workout':'Тренировка','screen-run':'Пробежка','screen-detail':'История тренировки','screen-constructor':'Конструктор','screen-templates':'Шаблоны','screen-stats':'Статистика'})[el.id]||'Раздел приложения');}
+    for(const el of document.querySelectorAll('.screen')){el.inert=el!==screen;el.setAttribute('aria-hidden',String(el!==screen));name(el,({ 'screen-menu':'Главная','screen-profile':'Профили','screen-exercises':'Упражнения','screen-workout':'Тренировка','screen-run':'Кардиотренировка','screen-detail':'История тренировки','screen-constructor':'Конструктор','screen-templates':'Шаблоны','screen-stats':'Статистика'})[el.id]||'Раздел приложения');}
     const open=[...document.querySelectorAll(overlaySelector)].filter(el=>el.classList.contains('open')).sort((a,b)=>(parseInt(getComputedStyle(a).zIndex)||0)-(parseInt(getComputedStyle(b).zIndex)||0));
     const native=document.querySelector('dialog[open]'),top=native||open.at(-1)||null;
     for(const el of document.querySelectorAll(overlaySelector)){
@@ -16,7 +16,7 @@ const UX = (() => {
     }
     if(top){let branch=top;while(branch.parentElement&&branch!==document.body){for(const sibling of branch.parentElement.children)if(sibling!==branch&&!['SCRIPT','STYLE','LINK'].includes(sibling.tagName)){sibling.inert=true;isolated.add(sibling);}branch=branch.parentElement;}}
     for(const el of document.querySelectorAll('button[id$="back-btn"]'))name(el,'Назад');
-    const names={'run-dur-h':'Время бега: часы','run-dur-m':'Время бега: минуты','run-dur-s':'Время бега: секунды','run-distance':'Дистанция, км','run-cadence':'Каденс, шагов в минуту','run-hr':'Средний пульс, ударов в минуту','workout-name-input':'Название тренировки','auth-email':'Email','auth-password':'Пароль','auth-name':'Имя','exercises-search':'Поиск упражнения'};
+    const names={'run-dur-h':'Время кардиотренировки: часы','run-dur-m':'Время кардиотренировки: минуты','run-dur-s':'Время кардиотренировки: секунды','run-distance':'Дистанция, км','run-cadence':'Каденс, шагов в минуту','run-hr':'Средний пульс, ударов в минуту','workout-name-input':'Название тренировки','auth-email':'Email','auth-password':'Пароль','auth-name':'Имя','exercises-search':'Поиск упражнения'};
     for(const [id,label]of Object.entries(names)){const el=document.getElementById(id);if(el)name(el,label);}
     for(const field of document.querySelectorAll('.ex-form-field')){
       const label=field.querySelector('label'),input=field.querySelector('input,textarea,select');
