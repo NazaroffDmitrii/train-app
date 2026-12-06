@@ -4735,7 +4735,7 @@ button.btn-chip[id$="back-btn"] svg,#settings-back svg { width:19px; height:19px
       </div>
     </div>
     <div class="tpl-toolbar" id="templates-toolbar">
-      <div role="group" aria-label="Тип шаблона">
+      <div class="tpl-filter-tabs" role="group" aria-label="Тип шаблона">
         <button type="button" data-template-filter="all">Все</button>
         <button type="button" data-template-filter="strength">Силовые</button>
         <button type="button" data-template-filter="run">Кардио</button>
@@ -4743,9 +4743,20 @@ button.btn-chip[id$="back-btn"] svg,#settings-back svg { width:19px; height:19px
       <button type="button" id="templates-view-btn" aria-label="Отображать по группам">По группам</button>
     </div>
     <div class="exercises-scroll" id="templates-scroll">
-      <div class="tpl-build" id="templates-build" role="group" aria-label="Собрать тренировку">
-        <button type="button" data-build-type="strength" aria-label="Собрать силовую тренировку"></button>
-        <button type="button" data-build-type="run" aria-label="Собрать кардиотренировку"></button>
+      <div class="tpl-build" id="templates-build" data-filter="all" role="group" aria-label="Собрать тренировку">
+        <div class="tpl-build-liquid" aria-hidden="true"><i class="tpl-build-neck"></i><i class="tpl-build-shape strength"></i><i class="tpl-build-shape cardio"></i></div>
+        <button class="tpl-build-main" id="templates-build-main" type="button" aria-controls="templates-build-choices" aria-expanded="false">
+          <span class="tpl-build-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/><path d="M20 2v4m-2-2h4"/></svg></span>
+          <span class="tpl-build-labels">
+            <span class="tpl-build-copy" data-build-label="all" aria-hidden="false"><b>Собрать тренировку</b><small>Выбрать силовую или кардио</small></span>
+            <span class="tpl-build-copy" data-build-label="strength" aria-hidden="true"><b>Собрать силовую тренировку</b><small>Подобрать упражнения и подходы</small></span>
+            <span class="tpl-build-copy" data-build-label="run" aria-hidden="true"><b>Собрать кардиотренировку</b><small>Задать длительность и темп</small></span>
+          </span>
+        </button>
+        <div class="tpl-build-choices" id="templates-build-choices" inert>
+          <button type="button" data-build-type="strength"><span class="tpl-build-copy"><b>Силовую</b><small>Подобрать упражнения</small></span></button>
+          <button type="button" data-build-type="run"><span class="tpl-build-copy"><b>Кардио</b><small>Задать время и темп</small></span></button>
+        </div>
       </div>
       <div id="templates-list" class="tpl-list"></div>
     </div>

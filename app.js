@@ -10102,6 +10102,9 @@ function renderProgressChart(points, opts = {}) {
    - «Поделиться» — независимая копия у другого пользователя
    ========================================================================== */
 const templatesScroll = $("templates-scroll");
+const templateBuild = $("templates-build");
+const templateBuildMain = $("templates-build-main");
+const templateBuildChoices = $("templates-build-choices");
 
 // Имена модалки ввода (создание/переименование) — модалка осталась общей.
 const nameModalBackdrop  = $("name-modal-backdrop");
@@ -10181,6 +10184,7 @@ function templateExName(ex, lib) {
 /* — Библиотека шаблонов — */
 function initTemplatesScreen() {
   _tplArchiveOpen = false;
+  setTemplateBuildExpanded(false);
   if (_tplView === "groups" && _tplOpenId) {
     const template = DATA.getTemplates(DATA.getCurrentUser()).find(t => t.id === _tplOpenId);
     if (template) _tplExpandedGroups.add(tplGroupExpansionKey(template.group));
@@ -10264,15 +10268,25 @@ function renderTemplatesHeader() {
   $("templates-view-btn").setAttribute("aria-pressed", String(_tplView === "groups"));
   document.querySelectorAll("[data-template-filter]").forEach(item =>
     item.setAttribute("aria-pressed", String(item.dataset.templateFilter === _tplFilter)));
-  const build = $("templates-build");
-  build.hidden = _tplArchiveOpen || _tplArranging;
-  build.dataset.filter = _tplFilter;
-  build.querySelectorAll("button").forEach(button => {
-    const type = button.dataset.buildType;
-    const available = _tplFilter === "all" || _tplFilter === type;
-    button.inert = !available;
-    button.textContent = _tplFilter !== "all" && available ? button.getAttribute("aria-label") : type === "run" ? "Собрать кардио" : "Собрать силовую";
-  });
+  $("templates-toolbar").dataset.filter = _tplFilter;
+  templateBuild.dataset.filter = _tplFilter;
+  templateBuild.hidden = _tplArchiveOpen || _tplArranging;
+  setTemplateBuildExpanded(!templateBuild.hidden && _tplFilter === "all" && templateBuildMain.inert);
+  templateBuildMain.querySelectorAll("[data-build-label]").forEach(label =>
+    label.setAttribute("aria-hidden", String(label.dataset.buildLabel !== _tplFilter)));
+}
+
+function setTemplateBuildExpanded(expanded) {
+  templateBuild.toggleAttribute("data-split", expanded);
+  templateBuildMain.inert = expanded;
+  templateBuildChoices.inert = !expanded;
+  if (_tplFilter === "all") {
+    templateBuildMain.setAttribute("aria-controls", templateBuildChoices.id);
+    templateBuildMain.setAttribute("aria-expanded", String(expanded));
+  } else {
+    templateBuildMain.removeAttribute("aria-controls");
+    templateBuildMain.removeAttribute("aria-expanded");
+  }
 }
 
 function rememberTemplateCarousels() {
@@ -10490,6 +10504,7 @@ $("templates-back-btn").addEventListener("click", () => {
 });
 $("constructor-back-btn").addEventListener("click", () => { if (!window.CONSTRUCTOR?.back()) goBackScreen("templates"); });
 function resetTemplateView() {
+  setTemplateBuildExpanded(false);
   _tplOpenId = null;
   _tplExpandedGroups.clear();
   resetTemplateArrangement();
@@ -10511,9 +10526,30 @@ $("templates-archive-btn").addEventListener("click", () => {
   templatesScroll.scrollTop = 0;
   $("templates-back-btn").focus({preventScroll:true});
 });
-$("templates-build").querySelectorAll("button").forEach(button => button.addEventListener("click", () => {
+templateBuildMain.addEventListener("click", () => {
+  if (_tplFilter !== "all") {
+    goToScreen("constructor", {type:_tplFilter});
+    return;
+  }
+  setTemplateBuildExpanded(true);
+  templateBuildChoices.querySelector("button").focus({preventScroll:true});
+});
+templateBuildChoices.addEventListener("click", event => {
+  const button = event.target.closest("[data-build-type]");
+  if (!button) return;
+  setTemplateBuildExpanded(false);
   goToScreen("constructor", {type:button.dataset.buildType});
-}));
+});
+$("screen-templates").addEventListener("click", event => {
+  if (templateBuildMain.inert && !event.target.closest("button,input,select,textarea,a")) setTemplateBuildExpanded(false);
+}, true);
+$("screen-templates").addEventListener("keydown", event => {
+  if (event.key === "Escape" && templateBuildMain.inert) {
+    event.preventDefault();
+    setTemplateBuildExpanded(false);
+    templateBuildMain.focus({preventScroll:true});
+  }
+});
 
 /* — Создание нового шаблона: сразу открываем режим правки, чтобы добавить состав — */
 function createNewTemplate(type = "strength") {
