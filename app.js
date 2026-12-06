@@ -10114,7 +10114,6 @@ const nameModalConfirm   = $("name-modal-confirm");
 
 let _tplDrag = null;
 let _tplOpenId = null;
-let _tplMoreId = null;
 let _tplFilter = "all";
 let _tplView = "groups";
 let _tplArchiveOpen = false;
@@ -10126,13 +10125,11 @@ const _tplExpandedGroups = new Set();
 const tplGroupExpansionKey = group => JSON.stringify([DATA.getCurrentUser(), group || null]);
 
 // Иконки карточек шаблона
-const TPL_PLAY_SVG  = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5v14l11-7z"/></svg>`;
 const TPL_PLUS_SVG  = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
 const TPL_X_SVG     = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
 const TPL_TRASH_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>`;
 const TPL_CHEVRON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`;
 const TPL_EDIT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="m16.5 3.5 4 4L8 20l-5 1 1-5Z"/></svg>`;
-const TPL_MORE_SVG = `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>`;
 const TPL_ARCHIVE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v13H4Z"/><path d="M3 3h18v4H3ZM9 11h6"/></svg>`;
 
 function pluralExercises(n) {
@@ -10214,15 +10211,6 @@ function tplTags(t, lib) {
   return tags;
 }
 
-function tplMoreHtml(t) {
-  if (_tplMoreId !== t.id) return "";
-  return `<div class="tpl-more-panel">
-    <button class="tpl-action-chip" type="button" data-tpl-edit>Редактировать</button>
-    <button class="tpl-action-chip" type="button" data-tpl-action="archive">В архив</button>
-    <button class="tpl-action-chip danger" type="button" data-tpl-action="delete">Удалить</button>
-  </div>`;
-}
-
 function tplCardHtml(t, history, lib) {
   const n = (t.exercises || []).length;
   const { avgMin, lastTs } = templateUsage(t, history);
@@ -10244,18 +10232,23 @@ function tplCardHtml(t, history, lib) {
       : `<div class="tpl-card-rows">${n ? t.exercises.map((ex, i) => `<div class="tpl-card-row"><span>${i + 1}</span><span>${escHtml(templateExName(ex, lib))}</span></div>`).join("") : `<div class="tpl-card-row"><span>—</span><span>Пока нет упражнений</span></div>`}</div>`;
   const actions = t.archived
     ? '<button class="tpl-card-start" type="button" data-tpl-restore>Вернуть</button><button class="tpl-action-chip danger" type="button" data-tpl-action="delete">Удалить</button>'
-    : `<button class="tpl-card-start" type="button" data-tpl-start${!isRun && !n ? " disabled" : ""}>${TPL_PLAY_SVG}Начать тренировку</button><button class="tpl-card-more" type="button" data-tpl-more aria-label="Действия с шаблоном" aria-expanded="${_tplMoreId === t.id}">${TPL_MORE_SVG}</button>`;
-  const body = `<div class="tpl-card-expanded"><div class="tpl-card-expanded-inner">${detail}<div class="tpl-card-actions">${actions}</div>${t.archived ? "" : tplMoreHtml(t)}</div></div>`;
+    : `<button class="tpl-card-icon" type="button" data-tpl-action="archive" aria-label="В архив" title="В архив">${TPL_ARCHIVE_SVG}</button>
+       <button class="tpl-card-start" type="button" data-tpl-start${!isRun && !n ? " disabled" : ""}>Начать тренировку</button>
+       <button class="tpl-card-icon" type="button" data-tpl-edit aria-label="Редактировать" title="Редактировать">${TPL_EDIT_SVG}</button>
+       <button class="tpl-card-icon" type="button" data-tpl-action="delete" aria-label="Удалить" title="Удалить">${TPL_TRASH_SVG}</button>`;
+  const body = `<div class="tpl-card-expanded"><div class="tpl-card-expanded-inner">${detail}<div class="tpl-card-actions">${actions}</div></div></div>`;
   const open = _tplView === "groups" && t.group
     ? _tplExpandedGroups.has(tplGroupExpansionKey(t.group)) : _tplOpenId === t.id;
   return `
     <div class="tpl-card-wrap" data-id="${escHtml(t.id)}">
       <div class="tpl-card tpl-card--${isRun ? "run" : "strength"}${open ? " is-open" : ""}" data-id="${escHtml(t.id)}">
         <div class="tpl-card-head" data-tpl-toggle>
-          <div class="tpl-card-heading"><div class="tpl-card-title">${escHtml(t.name)}</div><div class="tpl-card-meta">${escHtml(meta)}</div></div>
-          <button class="tpl-card-chevron" type="button" aria-label="${open ? "Свернуть" : "Раскрыть"}">${TPL_CHEVRON_SVG}</button>
+          <div class="tpl-card-heading">
+            <div class="tpl-card-title">${escHtml(t.name)}</div><div class="tpl-card-meta">${escHtml(meta)}</div>
+            ${tags.length ? `<div class="tpl-card-tags">${tags.map(tag => `<span class="tpl-tag">${escHtml(tag)}</span>`).join("")}</div>` : ""}
+          </div>
+          <button class="tpl-card-chevron" type="button" aria-expanded="${open}" aria-label="${open ? "Свернуть" : "Раскрыть"}">${TPL_CHEVRON_SVG}</button>
         </div>
-        ${tags.length ? `<div class="tpl-card-tags">${tags.map(tag => `<span class="tpl-tag">${escHtml(tag)}</span>`).join("")}</div>` : ""}
         ${open ? body : ""}
       </div>
     </div>`;
@@ -10268,7 +10261,6 @@ function renderTemplatesHeader() {
   $("templates-view-btn").setAttribute("aria-pressed", String(_tplView === "groups"));
   document.querySelectorAll("[data-template-filter]").forEach(item =>
     item.setAttribute("aria-pressed", String(item.dataset.templateFilter === _tplFilter)));
-  $("templates-toolbar").dataset.filter = _tplFilter;
   templateBuild.dataset.filter = _tplFilter;
   templateBuild.hidden = _tplArchiveOpen || _tplArranging;
   setTemplateBuildExpanded(!templateBuild.hidden && _tplFilter === "all" && templateBuildMain.inert);
@@ -10321,7 +10313,6 @@ function restoreTemplateCarousels() {
 function resetTemplateArrangement() {
   _tplArranging = false;
   _tplSelection.clear();
-  _tplMoreId = null;
 }
 
 function orderedTemplateGroups(uid, list) {
@@ -10428,18 +10419,12 @@ function wireTemplateListControls() {
     } else {
       _tplOpenId = _tplOpenId === id ? null : id;
     }
-    _tplMoreId = null;
     renderTemplatesList();
   });
   on("[data-tpl-start]", el => tplStartWorkout(idFor(el)));
   on("[data-tpl-edit]", el => {
     _tplOpenId = idFor(el);
     enterTplEditMode();
-  });
-  on("[data-tpl-more]", el => {
-    const id = idFor(el);
-    _tplMoreId = _tplMoreId === id ? null : id;
-    renderTemplatesList();
   });
   on("[data-tpl-action]", el => {
     const id = idFor(el);
@@ -10448,11 +10433,9 @@ function wireTemplateListControls() {
       DATA.updateTemplate(userId, id, { archived: true });
       SyncQueue.push("template:update", { templateId: id });
       _tplOpenId = null;
-      _tplMoreId = null;
       renderTemplatesList();
       showToast("Шаблон перемещён в архив");
     } else if (action === "delete") {
-      _tplMoreId = null;
       deleteTemplateWithUndo(id);
     }
   });
