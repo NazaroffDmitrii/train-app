@@ -3083,8 +3083,8 @@ button[id$="back-btn"] svg { width: 17px; height: 17px; }
 .tpl-run-metric small { display:block; color:#789889; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
 .tpl-run-metric b { display:block; margin-top:4px; overflow:hidden; color:#d6eee4; font-size:13.5px; font-weight:650; white-space:nowrap; text-overflow:ellipsis; }
 .tpl-card-actions { display:flex; gap:8px; margin-top:9px; }
-.tpl-card-start { flex:1; height:40px; border-radius:20px; display:flex; align-items:center; justify-content:center; gap:7px; background:#6f64d6; color:#fff; font-size:14px; font-weight:700; }
-.tpl-card--run .tpl-card-start { background:#3a8f74; }
+.tpl-card-start { flex:1; height:40px; border-radius:20px; display:flex; align-items:center; justify-content:center; gap:7px; background:#332e51; color:#d9d3f3; font-size:14px; font-weight:550; }
+.tpl-card--run .tpl-card-start { background:#213f34; color:#c7e5d7; }
 .tpl-card-start:active,.tpl-card-icon:active { transform:scale(.96); }
 .tpl-card-start:disabled { opacity:.38; }
 .tpl-card-icon { width:40px; height:40px; flex:none; padding:0; border-radius:50%; display:grid; place-items:center; background:#25224a; color:#cfcaf7; }
@@ -4762,6 +4762,7 @@ button.btn-chip[id$="back-btn"] svg,#settings-back svg { width:19px; height:19px
       </div>
       <div id="templates-list" class="tpl-list"></div>
     </div>
+    <button type="button" id="templates-arrange-done" class="exercises-float-done" inert>Готово</button>
   </section>
 
   <!-- ===== ЭКРАН: конструктор тренировок ===== -->

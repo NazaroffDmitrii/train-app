@@ -10118,7 +10118,6 @@ let _tplFilter = "all";
 let _tplView = "groups";
 let _tplArchiveOpen = false;
 let _tplArranging = false;
-const _tplSelection = new Set();
 let _tplLibraryView = null;
 const _tplCarouselTemplateByGroup = new Map();
 const _tplExpandedGroups = new Set();
@@ -10186,7 +10185,7 @@ function initTemplatesScreen() {
     const template = DATA.getTemplates(DATA.getCurrentUser()).find(t => t.id === _tplOpenId);
     if (template) _tplExpandedGroups.add(tplGroupExpansionKey(template.group));
   }
-  resetTemplateArrangement();
+  setTemplateArrangement(false);
   renderTemplatesList();
 }
 
@@ -10262,7 +10261,7 @@ function renderTemplatesHeader() {
   document.querySelectorAll("[data-template-filter]").forEach(item =>
     item.setAttribute("aria-pressed", String(item.dataset.templateFilter === _tplFilter)));
   templateBuild.dataset.filter = _tplFilter;
-  templateBuild.hidden = _tplArchiveOpen || _tplArranging;
+  templateBuild.hidden = _tplArchiveOpen;
   setTemplateBuildExpanded(!templateBuild.hidden && _tplFilter === "all" && templateBuildMain.inert);
   templateBuildMain.querySelectorAll("[data-build-label]").forEach(label =>
     label.setAttribute("aria-hidden", String(label.dataset.buildLabel !== _tplFilter)));
@@ -10304,16 +10303,28 @@ function restoreTemplateCarousels() {
       uniformHeight: true,
       onIndexChange: (nextIndex, card) => {
         renderDots(nextIndex);
+        const earlier = section.querySelector('[data-tpl-shift="-1"]');
+        const later = section.querySelector('[data-tpl-shift="1"]');
+        if (earlier) earlier.disabled = nextIndex === 0;
+        if (later) later.disabled = nextIndex === cards.length - 1;
         if (card?.dataset.id) _tplCarouselTemplateByGroup.set(section.dataset.tplGroup, card.dataset.id);
       },
     });
   });
 }
 
-function resetTemplateArrangement() {
-  _tplArranging = false;
-  _tplSelection.clear();
+function setTemplateArrangement(editing) {
+  _tplArranging = editing;
+  const list = $("templates-list");
+  list.classList.toggle("is-arranging", editing);
+  list.querySelectorAll(".tpl-group-tools").forEach(tools => { tools.inert = !editing; });
+  list.querySelectorAll(".tpl-card-actions").forEach(actions => { actions.inert = editing; });
+  const done = $("templates-arrange-done");
+  done.classList.toggle("visible", editing);
+  done.inert = !editing;
 }
+
+$("templates-arrange-done").addEventListener("click", () => setTemplateArrangement(false));
 
 function orderedTemplateGroups(uid, list) {
   return [...new Set([...DATA.getTemplateGroups(uid), ...list.map(t => t.group).filter(Boolean)])];
@@ -10334,9 +10345,10 @@ function templateDayOrder(a,b) {
   return (a.planDay ?? Infinity) - (b.planDay ?? Infinity) || a.createdAt - b.createdAt || a.id.localeCompare(b.id);
 }
 
-function arrangeCardHtml(t) {
-  const select = _tplView === "list" ? `<input type="checkbox" data-tpl-select aria-label="Выбрать ${escHtml(t.name)}" ${_tplSelection.has(t.id) ? "checked" : ""}>` : "";
-  return `<div class="tpl-arrange-row tpl-card-wrap" data-id="${escHtml(t.id)}">${select}<span class="tpl-movable">${escHtml(t.name)}</span></div>`;
+function templateGroupTools(multiple) {
+  const shift = multiple ? `<button type="button" data-tpl-shift="-1" aria-label="Переместить шаблон левее" title="Переместить шаблон левее">${TPL_CHEVRON_SVG}</button>
+    <button type="button" data-tpl-shift="1" aria-label="Переместить шаблон правее" title="Переместить шаблон правее">${TPL_CHEVRON_SVG}</button>` : "";
+  return `<div class="tpl-group-tools" inert>${shift}<button type="button" data-tpl-rename aria-label="Переименовать группу" title="Переименовать группу">${TPL_EDIT_SVG}</button></div>`;
 }
 
 function renderTemplatesList() {
@@ -10348,8 +10360,7 @@ function renderTemplatesList() {
   const list = orderedLibraryTemplates(all.filter(t => !!t.archived === _tplArchiveOpen &&
     (_tplFilter === "all" || t.type === _tplFilter)), history);
   const lib = DATA.getVisibleExercises(uid);
-  const card = t => _tplArranging ? arrangeCardHtml(t) : tplCardHtml(t, history, lib);
-  const tools = _tplArranging ? `<div class="tpl-arrange-tools">${_tplView === "list" ? '<button type="button" data-tpl-combine>Объединить в группу</button>' : ''}<button type="button" data-tpl-done>Готово</button></div>` : "";
+  const card = t => tplCardHtml(t, history, lib);
   let cards;
   if (_tplView === "list") cards = list.map(card).join("");
   else {
@@ -10358,21 +10369,16 @@ function renderTemplatesList() {
       if (!items.length) return "";
       const named = !!group;
       if (named) items.sort(templateDayOrder);
-      const carousel = named && !_tplArranging;
       const title = escHtml(group || "Без группы");
-      const rename = named && _tplArranging ? '<button type="button" data-tpl-rename aria-label="Переименовать группу">' + TPL_EDIT_SVG + '</button>' : '';
-      return `<section class="tpl-group" data-tpl-group="${escHtml(group || '')}"><div class="tpl-group-head"><span class="tpl-group-title">${title}</span>${rename}${carousel && items.length > 1 ? '<span class="tpl-group-dots compact-carousel-dots"></span>' : ''}</div><div class="${carousel ? 'tpl-carousel template-carousel' : 'tpl-ungrouped-list'}">${items.map(card).join('')}</div></section>`;
+      return `<section class="tpl-group" data-tpl-group="${escHtml(group || '')}"><div class="tpl-group-head"><span class="tpl-group-title"${named && !_tplArchiveOpen ? ' tabindex="0"' : ""}>${title}</span>${named && !_tplArchiveOpen ? templateGroupTools(items.length > 1) : ""}${named && items.length > 1 ? '<span class="tpl-group-dots compact-carousel-dots"></span>' : ''}</div><div class="${named ? 'tpl-carousel template-carousel' : 'tpl-ungrouped-list'}">${items.map(card).join('')}</div></section>`;
     }).join("");
   }
   renderTemplatesHeader();
-  $("templates-list").classList.toggle("is-arranging", _tplArranging);
-  $("templates-list").innerHTML = tools + (cards || `<div class="tpl-empty">${_tplArchiveOpen && _tplFilter === "all" ? "Архив пуст" : "Здесь пока пусто"}</div>`);
+  $("templates-list").innerHTML = cards || `<div class="tpl-empty">${_tplArchiveOpen && _tplFilter === "all" ? "Архив пуст" : "Здесь пока пусто"}</div>`;
+  setTemplateArrangement(_tplArranging && list.length > 0 && !_tplArchiveOpen);
   wireTemplateListControls();
-  if (_tplArranging) {
-    templatesScroll.querySelectorAll(".tpl-movable, [data-tpl-group]:not([data-tpl-group='']) .tpl-group-title").forEach(wireTemplateDrag);
-    updateTemplateSelection();
-  } else if (!_tplArchiveOpen) {
-    templatesScroll.querySelectorAll(".tpl-card-head, .tpl-group-head").forEach(wireTemplateEditHold);
+  if (!_tplArchiveOpen) {
+    templatesScroll.querySelectorAll(".tpl-card-wrap, .tpl-group[data-tpl-group]:not([data-tpl-group='']) > .tpl-group-head").forEach(wireTemplateGesture);
   }
   restoreTemplateCarousels();
 }
@@ -10439,21 +10445,16 @@ function wireTemplateListControls() {
       deleteTemplateWithUndo(id);
     }
   });
-  on("[data-tpl-done]", () => { resetTemplateArrangement(); renderTemplatesList(); });
+  on("[data-tpl-shift]", el => {
+    const track = el.closest(".tpl-group").querySelector(".tpl-carousel");
+    const card = track.children[templateCarouselIndex(track)];
+    const sibling = el.dataset.tplShift === "-1" ? card.previousElementSibling : card.nextElementSibling;
+    reorderTemplateRows(card, sibling, false);
+  });
   on("[data-tpl-rename]", el => {
     const group = el.closest("[data-tpl-group]").dataset.tplGroup;
     openNameModal({title:"Название группы", initialValue:group, confirmLabel:"Сохранить",
       onConfirm:name => renameTemplateGroup(group, name)});
-  });
-  on("[data-tpl-select]", el => {
-    if (el.checked) _tplSelection.add(idFor(el)); else _tplSelection.delete(idFor(el));
-    updateTemplateSelection();
-  });
-  on("[data-tpl-combine]", () => {
-    const ids = [..._tplSelection];
-    if (ids.length < 2) return;
-    openNameModal({title:"Название группы", placeholder:"Например, Силовой цикл", confirmLabel:"Объединить",
-      onConfirm:name => groupSelectedTemplates(userId, ids, name)});
   });
   on("[data-tpl-restore]", el => {
     const id = idFor(el);
@@ -10463,8 +10464,6 @@ function wireTemplateListControls() {
     renderTemplatesList();
     showToast("Шаблон восстановлен");
   });
-
-
 }
 
 function enterTplEditMode(id = _tplOpenId) {
@@ -10473,7 +10472,7 @@ function enterTplEditMode(id = _tplOpenId) {
 }
 
 $("templates-back-btn").addEventListener("click", () => {
-  if (_tplArranging) { resetTemplateArrangement(); renderTemplatesList(); }
+  if (_tplArranging) setTemplateArrangement(false);
   else if (_tplArchiveOpen) {
     _tplArchiveOpen = false;
     _tplFilter = _tplLibraryView.filter;
@@ -10490,7 +10489,7 @@ function resetTemplateView() {
   setTemplateBuildExpanded(false);
   _tplOpenId = null;
   _tplExpandedGroups.clear();
-  resetTemplateArrangement();
+  setTemplateArrangement(false);
   renderTemplatesList();
 }
 document.querySelectorAll("[data-template-filter]").forEach(item => item.addEventListener("click", () => {
@@ -10531,6 +10530,9 @@ $("screen-templates").addEventListener("keydown", event => {
     event.preventDefault();
     setTemplateBuildExpanded(false);
     templateBuildMain.focus({preventScroll:true});
+  } else if (event.key === "Escape" && _tplArranging) {
+    event.preventDefault();
+    setTemplateArrangement(false);
   }
 });
 
@@ -10630,53 +10632,6 @@ function tplShareTemplate(id) {
 
 $("share-modal-cancel").addEventListener("click", () => closeModal(shareModalBackdrop));
 
-function wireTemplateEditHold(element) {
-  let timer, start;
-  const cancel = () => { clearTimeout(timer); start = null; };
-  const arrange = () => {
-    cancel();
-    if (!element.closest(".screen.active")) return;
-    _tplArranging = true;
-    renderTemplatesList();
-  };
-  element.addEventListener("pointerdown", e => {
-    cancel();
-    if (!e.isPrimary || e.button !== 0) return;
-    start = {x:e.clientX, y:e.clientY};
-    timer = setTimeout(arrange, 430);
-  });
-  element.addEventListener("pointermove", e => {
-    if (start && Math.hypot(e.clientX-start.x,e.clientY-start.y) > 8) cancel();
-  });
-  for (const type of ["pointerup","pointerleave","pointercancel","lostpointercapture"]) element.addEventListener(type,cancel);
-  element.addEventListener("contextmenu", e => { e.preventDefault(); arrange(); });
-  element.addEventListener("keydown", e => {
-    if (e.key === "F2") { e.preventDefault(); arrange(); }
-  });
-}
-
-function updateTemplateSelection() {
-  const combine = templatesScroll.querySelector("[data-tpl-combine]");
-  if (combine) combine.disabled = _tplSelection.size < 2;
-}
-
-function groupSelectedTemplates(uid, ids, value) {
-  if (uid !== DATA.getCurrentUser() || !value.trim()) return;
-  const all = DATA.getTemplates(uid);
-  const items = orderedLibraryTemplates(all.filter(t => ids.includes(t.id) && !t.archived), DATA.getWorkoutHistory(uid));
-  if (items.length < 2) return;
-  const groups = orderedTemplateGroups(uid, all);
-  const group = groups.find(g => g.toLocaleLowerCase() === value.trim().toLocaleLowerCase()) || value.trim();
-  let day = Math.max(0, ...all.filter(t => t.group === group).map(t => +t.planDay || 0));
-  const changed = items.filter(t => t.group !== group);
-  for (const t of changed) Object.assign(t, {group, planDay:++day, updatedAt:Date.now()});
-  DATA.saveTemplates(uid, all);
-  DATA.saveTemplateGroups(uid, [...groups, group]);
-  changed.forEach(t => SyncQueue.push("template:update", {templateId:t.id}));
-  _tplView = "groups";
-  resetTemplateView();
-}
-
 // Reorder visible siblings in their existing slots, preserving hidden days and other filters.
 function reorderTemplateRows(source, target, isGroup) {
   if (!source || !target || source === target || source.parentNode !== target.parentNode) return;
@@ -10707,59 +10662,105 @@ function reorderTemplateRows(source, target, isGroup) {
   renderTemplatesList();
 }
 
-function wireTemplateDrag(handle) {
-  const isGroup = handle.classList.contains("tpl-group-title");
-  const selector = isGroup ? "[data-tpl-group]:not([data-tpl-group=''])" : ".tpl-arrange-row";
-  const source = handle.closest(selector);
-  handle.tabIndex = 0;
-  handle.title = "Перетащить или переместить стрелками вверх и вниз";
-  handle.addEventListener("keydown", e => {
-    if (!["ArrowUp","ArrowDown"].includes(e.key)) return;
-    e.preventDefault();
-    const sibling = e.key === "ArrowUp" ? source.previousElementSibling : source.nextElementSibling;
-    if (sibling?.matches(selector)) {
-      reorderTemplateRows(source, sibling, isGroup);
-      const moved = [...templatesScroll.querySelectorAll(selector)].find(el => isGroup ? el.dataset.tplGroup === source.dataset.tplGroup : el.dataset.id === source.dataset.id);
-      moved?.querySelector(isGroup ? ".tpl-group-title" : ".tpl-movable")?.focus();
+// Vertical drags reorder flat cards or group headers. Horizontal carousel gestures
+// remain native; the two group controls move the currently visible day.
+function wireTemplateGesture(handle) {
+  const isGroup = handle.classList.contains("tpl-group-head");
+  const source = isGroup ? handle.closest(".tpl-group") : handle;
+  const draggable = isGroup || !source.closest(".tpl-carousel");
+  const selector = isGroup ? ".tpl-group[data-tpl-group]:not([data-tpl-group=''])" : ".tpl-card-wrap";
+  let press = null, timer = 0, frame = 0, target = null, suppressClick = false;
+
+  function siblingAt(y) {
+    for (const row of source.parentElement.children) {
+      if (row === source || !row.matches(selector)) continue;
+      const rect = row.getBoundingClientRect();
+      if (y >= rect.top && y <= rect.bottom) return row;
     }
-  });
-  let point, target, frame;
-  const hit = (x,y) => {
-    const row = document.elementFromPoint(x,y)?.closest(selector);
-    return row && row !== source && row.parentNode === source.parentNode ? row : null;
-  };
+    return null;
+  }
   function track() {
-    if (!source.closest(".screen.active")) { finish(); return; }
+    if (!source.closest(".screen.active") || !_tplArranging) { finish(); return; }
     const rect = templatesScroll.getBoundingClientRect();
-    if (point.y < rect.top+36) templatesScroll.scrollTop -= 7;
-    if (point.y > rect.bottom-36) templatesScroll.scrollTop += 7;
-    target?.classList.remove("tpl-drop-target");
-    target = hit(point.x,point.y);
-    target?.classList.add("tpl-drop-target");
+    if (press.y < rect.top + 36) templatesScroll.scrollTop -= 7;
+    if (press.y > rect.bottom - 36) templatesScroll.scrollTop += 7;
+    const dy = press.y - press.startY + templatesScroll.scrollTop - press.scroll;
+    source.style.transform = `translateY(${dy}px)`;
+    const next = siblingAt(press.y);
+    if (next !== target) {
+      target?.classList.remove("tpl-drop-target");
+      target = next;
+      target?.classList.add("tpl-drop-target");
+    }
     frame = requestAnimationFrame(track);
   }
+  function engage() {
+    if (!source.closest(".screen.active")) return;
+    setTemplateArrangement(true);
+    suppressClick = true;
+    if (press && draggable) handle.setPointerCapture(press.id);
+  }
   handle.addEventListener("pointerdown", e => {
-    if (!e.isPrimary || e.button !== 0 || _tplDrag) return;
-    e.preventDefault();
-    handle.setPointerCapture(e.pointerId);
-    point = {id:e.pointerId,x:e.clientX,y:e.clientY};
+    if (!e.isPrimary || e.button !== 0 || _tplDrag || e.target.closest(".tpl-group-tools")) return;
+    clearTimeout(timer);
+    suppressClick = false;
+    press = {id:e.pointerId, x:e.clientX, startY:e.clientY, y:e.clientY, scroll:templatesScroll.scrollTop,
+      onButton:!!e.target.closest("button")};
+    timer = setTimeout(engage, 430);
+  });
+  handle.addEventListener("pointermove", e => {
+    if (press?.id !== e.pointerId) return;
+    press.y = e.clientY;
+    if (_tplDrag === source || Math.hypot(e.clientX-press.x, e.clientY-press.startY) < 8) return;
+    clearTimeout(timer);
+    if (!_tplArranging || !draggable || (press.onButton && !suppressClick)) { press = null; return; }
     _tplDrag = source;
+    suppressClick = true;
+    handle.setPointerCapture(e.pointerId);
     source.classList.add("tpl-drag-source");
     track();
   });
-  handle.addEventListener("pointermove", e => {
-    if (point?.id === e.pointerId) { point.x=e.clientX; point.y=e.clientY; }
-  });
+  handle.addEventListener("touchmove", e => {
+    if (draggable && press && _tplArranging && e.cancelable && (!press.onButton || suppressClick)) e.preventDefault();
+  }, {passive:false});
   function finish(e) {
-    if (!point || (e && point.id !== e.pointerId)) return;
-    const drop = e?.type === "pointerup" && hit(e.clientX,e.clientY);
+    if (!press || (e && press.id !== e.pointerId)) return;
+    if (e?.type === "lostpointercapture" && e.target !== handle) return;
+    clearTimeout(timer);
+    const moving = _tplDrag === source;
+    const drop = moving && e?.type === "pointerup" && source.isConnected ? siblingAt(e.clientY) : null;
+    press = null;
+    if (!moving) return;
     cancelAnimationFrame(frame);
-    target?.classList.remove("tpl-drop-target");
+    _tplDrag = null;
     source.classList.remove("tpl-drag-source");
-    _tplDrag = target = point = null;
+    source.style.removeProperty("transform");
+    target?.classList.remove("tpl-drop-target");
+    target = null;
     if (drop) reorderTemplateRows(source,drop,isGroup);
   }
   for (const type of ["pointerup","pointercancel","lostpointercapture"]) handle.addEventListener(type,finish);
+  handle.addEventListener("pointerleave", e => {
+    if (press && !handle.hasPointerCapture(e.pointerId)) finish(e);
+  });
+  handle.addEventListener("click", e => {
+    if (suppressClick && e.detail) { e.preventDefault(); e.stopImmediatePropagation(); suppressClick = false; }
+  },true);
+  handle.addEventListener("contextmenu", e => {
+    if (!e.target.closest(".tpl-group-tools")) { e.preventDefault(); engage(); }
+  });
+  handle.addEventListener("keydown", e => {
+    if (e.target.closest(".tpl-group-tools")) return;
+    if (e.key === "F2") { e.preventDefault(); setTemplateArrangement(true); return; }
+    if (!_tplArranging || !draggable || !["ArrowUp","ArrowDown"].includes(e.key)) return;
+    const sibling = e.key === "ArrowUp" ? source.previousElementSibling : source.nextElementSibling;
+    if (!sibling?.matches(selector)) return;
+    e.preventDefault();
+    const key = isGroup ? "tplGroup" : "id";
+    reorderTemplateRows(source,sibling,isGroup);
+    const moved = [...templatesScroll.querySelectorAll(selector)].find(el => el.dataset[key] === source.dataset[key]);
+    moved?.querySelector(isGroup ? ".tpl-group-title" : ".tpl-card-chevron")?.focus();
+  });
 }
 
 let _nameModalOnConfirm = null;
