@@ -502,6 +502,22 @@ const DATA = (() => {
   // true — записано, false — не удалось (например, переполнено хранилище).
   // Вызывающий код, для которого потеря данных критична (завершение тренировки),
   // обязан проверять результат и не делать необратимых шагов при false.
+  // Library and archive have separate carousels. Type filters only change visibility.
+  function dissolveSingleTemplateGroups(list) {
+    const library = new Map(), archive = new Map();
+    for (const t of list) {
+      if (!t.group) continue;
+      const counts = t.archived ? archive : library;
+      counts.set(t.group,(counts.get(t.group) || 0) + 1);
+    }
+    return list.map(t => {
+      if ((t.archived ? archive : library).get(t.group) !== 1) return t;
+      const standalone = {...t, group:null};
+      delete standalone.planDay;
+      return standalone;
+    });
+  }
+
   function lsSet(key, val) {
     assertDataAccount();
     try {
@@ -1349,7 +1365,7 @@ const DATA = (() => {
 
     // Старые записи не имели type: считаем их силовыми без миграции хранилища.
     getTemplates(userId) {
-      const list = ls(`train_templates_${userId}`, []).map(t => ({...t,
+      const list = dissolveSingleTemplateGroups(ls(`train_templates_${userId}`, [])).map(t => ({...t,
         type:t.type === "run" ? "run" : "strength", exercises:Array.isArray(t.exercises) ? t.exercises : []}));
       // Earlier versions synced the last template for a repeated ID. Preserve
       // its ID and give each surviving sibling a stable, unoccupied ID.
@@ -1369,9 +1385,16 @@ const DATA = (() => {
       return list;
     },
     saveTemplates(userId, list) {
-      if (!lsSet(`train_templates_${userId}`, list)) throw Error("Не удалось сохранить шаблоны");
+      const templates = dissolveSingleTemplateGroups(list);
+      if (!lsSet(`train_templates_${userId}`, templates)) throw Error("Не удалось сохранить шаблоны");
+      const saved = ls(`train_template_groups_${userId}`, []);
+      const live = new Set(templates.map(t => t.group).filter(Boolean));
+      if (saved.some(name => !live.has(name))) this.saveTemplateGroups(userId, saved.filter(name => live.has(name)));
     },
-    getTemplateGroups(userId) { return ls(`train_template_groups_${userId}`, []); },
+    getTemplateGroups(userId, templates = this.getTemplates(userId)) {
+      const live = new Set(templates.map(t => t.group).filter(Boolean));
+      return ls(`train_template_groups_${userId}`, []).filter(name => live.has(name));
+    },
     saveTemplateGroups(userId, groups) { lsSet(`train_template_groups_${userId}`, [...new Set(groups.map(x => String(x || "").trim()).filter(Boolean))]); },
     getTemplate(userId, templateId) {
       return this.getTemplates(userId).find(t => t.id === templateId) || null;
@@ -4674,8 +4697,7 @@ const TRASH_RESTORE = {
     SyncQueue.push("workout:create", {}); SyncQueue.push("user:update", {});
   },
   template(userId, d) {
-    const l = DATA.getTemplates(userId); if (!l.some(t => t.id === d.template.id)) l.push(d.template); DATA.saveTemplates(userId, l);
-    SyncQueue.push("template:create", {});
+    restoreDeletedTemplate(userId, d);
   },
   muscle(userId, d) { trashRestoreRef(userId, "muscle", d); },
   movement(userId, d) { trashRestoreRef(userId, "movement", d); },
@@ -10334,7 +10356,7 @@ function setTemplateArrangement(editing) {
 $("templates-arrange-done").addEventListener("click", () => setTemplateArrangement(false));
 
 function orderedTemplateGroups(uid, list) {
-  return [...new Set([...DATA.getTemplateGroups(uid), ...list.map(t => t.group).filter(Boolean)])];
+  return [...new Set([...DATA.getTemplateGroups(uid,list), ...list.map(t => t.group).filter(Boolean)])];
 }
 
 function orderedLibraryTemplates(templates, history) {
@@ -10353,10 +10375,11 @@ function templateDayOrder(a,b) {
 }
 
 function templateGroupTools() {
+  const arrow = path => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
   return `<div class="tpl-group-tools" inert>
-    <button class="tpl-card-icon" type="button" data-tpl-shift="-1" aria-label="Переместить шаблон левее">${TPL_CHEVRON_SVG}</button>
+    <button class="tpl-card-icon" type="button" data-tpl-shift="-1" aria-label="Переместить шаблон левее">${arrow("M15 6l-6 6 6 6")}</button>
     <button class="tpl-card-start" type="button" data-tpl-rename>Изменить название группы</button>
-    <button class="tpl-card-icon" type="button" data-tpl-shift="1" aria-label="Переместить шаблон правее">${TPL_CHEVRON_SVG}</button>
+    <button class="tpl-card-icon" type="button" data-tpl-shift="1" aria-label="Переместить шаблон правее">${arrow("M9 6l6 6-6 6")}</button>
   </div>`;
 }
 
@@ -10575,6 +10598,26 @@ function tplStartWorkout(id) {
   goToScreen(workout.type === "run" ? "run" : "workout", workout.type === "run" ? { resume: true } : {});
 }
 
+function restoreDeletedTemplate(uid, entry) {
+  const all = DATA.getTemplates(uid);
+  const template = {...entry.template};
+  if (all.some(t => t.id === template.id)) return;
+  if (entry.lastPartner) {
+    const partner = all.find(t => t.id === entry.lastPartner.id);
+    const reusedName = all.some(t => !!t.archived === !!template.archived && t.group === template.group);
+    if (partner && !partner.group && !!partner.archived === !!template.archived && !reusedName) {
+      partner.group = template.group;
+      partner.planDay = entry.lastPartner.planDay;
+    } else {
+      template.group = null;
+      delete template.planDay;
+    }
+  }
+  all.splice(entry.position ?? all.length, 0, template);
+  DATA.saveTemplates(uid,all);
+  SyncQueue.push("template:create", {});
+}
+
 function deleteTemplateWithUndo(id) {
   const userId = DATA.getCurrentUser();
   const tpl = DATA.getTemplates(userId).find(t => t.id === id);
@@ -10584,19 +10627,17 @@ function deleteTemplateWithUndo(id) {
     message: `«${tpl.name || "Шаблон"}» будет удалён. Вернуть можно в настройках → «Недавно удалённые».`,
     confirmLabel: "Удалить",
     onConfirm: () => {
-      const trashId = Trash.push(userId, { type: "template", label: tpl.name || "Шаблон", sub: "Шаблон", data: { template: JSON.parse(JSON.stringify(tpl)) } });
-      const position = DATA.getTemplates(userId).findIndex(item => item.id === id);
+      const all = DATA.getTemplates(userId);
+      const others = tpl.group ? all.filter(t => t.id !== id && t.group === tpl.group && !!t.archived === !!tpl.archived) : [];
+      const entry = {template:tpl, position:all.findIndex(t => t.id === id)};
+      if (others.length === 1) entry.lastPartner = {id:others[0].id, planDay:others[0].planDay};
+      const trashId = Trash.push(userId, { type:"template", label:tpl.name || "Шаблон", sub:"Шаблон", data:entry });
       DATA.deleteTemplate(userId, id);
       SyncQueue.push("template:delete", { templateId: id });
       renderTemplatesList();
       showUndoToast("Шаблон удалён", () => {
         Trash.remove(userId, trashId);
-        const current = DATA.getTemplates(userId);
-        if (!current.some(item => item.id === id)) {
-          current.splice(Math.max(0, position), 0, tpl);
-          DATA.saveTemplates(userId, current);
-        }
-        SyncQueue.push("template:create", {});
+        restoreDeletedTemplate(userId,entry);
         renderTemplatesList();
         showToast("Восстановлено");
       });
@@ -10639,7 +10680,7 @@ function tplShareTemplate(id) {
 $("share-modal-cancel").addEventListener("click", () => closeModal(shareModalBackdrop));
 
 // Reorder visible siblings in their existing slots, preserving hidden days and other filters.
-function reorderTemplateRows(source, target, isGroup, position, detach = false) {
+function reorderTemplateRows(source, target, isGroup, position) {
   if (!source || !target || source === target || source.parentNode !== target.parentNode) return;
   const uid = DATA.getCurrentUser(), all = DATA.getTemplates(uid);
   const key = isGroup ? "tplGroup" : "id";
@@ -10664,13 +10705,6 @@ function reorderTemplateRows(source, target, isGroup, position, detach = false) 
       const t = moved.has(original.id) ? byId.get(visible[next++]) : original;
       if (t[field] !== i+1) { t[field] = i+1; t.updatedAt = Date.now(); changed.push(t); }
     });
-    if (detach && byId.get(id).group) {
-      const member = byId.get(id);
-      member.group = null;
-      delete member.planDay;
-      member.updatedAt = Date.now();
-      if (!changed.includes(member)) changed.push(member);
-    }
     DATA.saveTemplates(uid,all);
     changed.forEach(t => SyncQueue.push("template:update",{templateId:t.id}));
   }
@@ -10716,47 +10750,49 @@ function beginTemplateDrag(source, isGroup, x, y) {
   function hit(px, py) {
     const over = document.elementFromPoint(px, py);
     if (!over || !templatesScroll.contains(over)) return null;
+    if (_tplView === "list") {
+      const rows = [...list.children].filter(row => row !== source && row.matches(".tpl-card-wrap"));
+      const center = py - grabY + bounds.height / 2;
+      const before = rows.find(row => {
+        const r = row.getBoundingClientRect();
+        return center < r.top + r.height / 2;
+      });
+      return rows.length ? {kind:before ? "before" : "after", row:before || rows.at(-1)} : null;
+    }
     if (slot.contains(over)) return lastSlot;
     const group = over.closest(".tpl-group");
-    if (!isGroup && _tplView === "groups" && group !== section) {
-      return {kind:"group", row:group, group:group?.dataset.tplGroup || ""};
-    }
-    if (!isGroup && inCarousel) return null;
     const row = over.closest(isGroup ? ".tpl-group" : ".tpl-card-wrap");
-    if (!row || row.parentElement !== source.parentElement) {
-      if (!isGroup && _tplView === "list" && !row) {
-        const siblings = [...source.parentElement.querySelectorAll(":scope > .tpl-card-wrap")].filter(el => el !== source);
-        const next = siblings.find(el => py < el.getBoundingClientRect().top);
-        const anchor = next || siblings.at(-1);
-        if (anchor) return {kind:next ? "before" : "after", row:anchor, detach:!!memberGroup};
-        if (memberGroup) return {kind:"group", group:""};
-      }
-      return null;
+    if (!isGroup && group !== section) {
+      const track = group?.querySelector(".tpl-carousel");
+      if (track) return {kind:"group", row:track.children[templateCarouselIndex(track)], group:group.dataset.tplGroup};
+      if (row) return {kind:"nest", row, group:""};
+      return memberGroup ? {kind:"group", group:""} : null;
     }
+    if ((!isGroup && inCarousel) || !row || row.parentElement !== source.parentElement) return null;
     if (row === source || (isGroup && !group.dataset.tplGroup)) return null;
     const r = row.getBoundingClientRect();
     const fraction = (py - r.top) / r.height;
     if (!isGroup && fraction >= .27 && fraction <= .73) {
       return {kind:"nest", row, group:row.dataset.cardGroup || ""};
     }
-    return {kind:fraction < .5 ? "before" : "after", row,
-      detach:!isGroup && memberGroup !== (row.dataset.cardGroup || "")};
+    return {kind:fraction < .5 ? "before" : "after", row};
   }
 
   function preview(next) {
-    marker?.classList.remove("tpl-drop-target");
-    marker = null;
+    const nextMarker = next?.kind === "nest" || next?.kind === "group" ? next.row : null;
+    if (marker !== nextMarker) {
+      marker?.classList.remove("tpl-drop-target");
+      marker = nextMarker;
+      marker?.classList.add("tpl-drop-target");
+    }
     if (next?.kind === "before" || next?.kind === "after") {
       const anchor = next.kind === "before" ? next.row : next.row.nextElementSibling;
       if (anchor !== slot && slot.nextElementSibling !== anchor) source.parentElement.insertBefore(slot, anchor);
       lastSlot = next;
-    } else if (next?.row && next.row !== section) {
-      marker = next.row;
-      marker.classList.add("tpl-drop-target");
     }
     let label = "";
     if (next?.kind === "nest") label = next.group || "Создать группу";
-    if (next?.kind === "group" || (memberGroup && next?.detach)) label = next.group || "Без группы";
+    if (next?.kind === "group") label = next.group || "Без группы";
     hint.textContent = label;
   }
 
@@ -10789,10 +10825,20 @@ function beginTemplateDrag(source, isGroup, x, y) {
     _tplDrag = null;
     if (!save || !drop || uid !== DATA.getCurrentUser() || !source.isConnected) return;
     if (drop.kind === "before" || drop.kind === "after") {
-      reorderTemplateRows(source,drop.row,isGroup,drop.kind,drop.detach);
+      reorderTemplateRows(source,drop.row,isGroup,drop.kind);
     } else {
       const targetId = drop.kind === "nest" ? drop.row.dataset.id : null;
-      setTemplateMembership(uid,source.dataset.id,drop.group,targetId);
+      if (targetId && !drop.group) {
+        const names = new Set(DATA.getTemplates(uid).map(t => t.group?.toLocaleLowerCase()));
+        let n = 1;
+        while (names.has("группа " + n)) n++;
+        openNameModal({title:"Название группы", initialValue:"Группа " + n, confirmLabel:"Создать",
+          validate:name => {
+            if (!DATA.getTemplates(uid).some(t => t.group?.toLocaleLowerCase() === name.toLocaleLowerCase())) return true;
+            showToast("Такая группа уже есть"); return false;
+          },
+          onConfirm:name => setTemplateMembership(uid,source.dataset.id,name,targetId)});
+      } else setTemplateMembership(uid,source.dataset.id,drop.group);
     }
   }
   _tplDrag = {move,finish};
@@ -10802,19 +10848,18 @@ function beginTemplateDrag(source, isGroup, x, y) {
 }
 
 function setTemplateMembership(uid, id, group, targetId) {
+  if (uid !== DATA.getCurrentUser() || _tplView !== "groups") return;
   const all = DATA.getTemplates(uid);
   const member = all.find(t => t.id === id);
   if (!member || !!member.archived !== _tplArchiveOpen) return;
   const target = targetId && all.find(t => t.id === targetId && !!t.archived === _tplArchiveOpen);
   if (targetId && (!target || target === member)) return;
   const changed = [];
-  if (target && !target.group) {
-    const names = new Set(orderedTemplateGroups(uid,all).map(name => name.toLocaleLowerCase()));
-    group = "Группа";
-    for (let n=2; names.has(group.toLocaleLowerCase()); n++) group = "Группа " + n;
+  if (target) {
+    if (target.group) { showToast("Состав группы изменился"); return; }
     Object.assign(target, {group, planDay:1});
     changed.push(target);
-  } else if (target) group = target.group;
+  } else if (group && !all.some(t => !!t.archived === _tplArchiveOpen && t.group === group)) return;
   if ((member.group || "") === group) return;
   member.group = group || null;
   if (group) {
@@ -10823,7 +10868,10 @@ function setTemplateMembership(uid, id, group, targetId) {
   changed.push(member);
   changed.forEach(t => { t.updatedAt = Date.now(); });
   DATA.saveTemplates(uid,all);
-  if (group && !DATA.getTemplateGroups(uid).includes(group)) DATA.saveTemplateGroups(uid,orderedTemplateGroups(uid,all));
+  if (group) {
+    const groups = DATA.getTemplateGroups(uid);
+    if (!groups.includes(group)) DATA.saveTemplateGroups(uid,[...groups,group]);
+  }
   changed.forEach(t => SyncQueue.push("template:update",{templateId:t.id}));
   renderTemplatesList(member);
 }
@@ -10895,12 +10943,13 @@ function wireTemplateGesture(handle) {
   });
 }
 
-let _nameModalOnConfirm = null;
-function openNameModal({ title, placeholder, initialValue, confirmLabel, onConfirm }) {
+let _nameModalOnConfirm = null, _nameModalValidate = null;
+function openNameModal({ title, placeholder, initialValue, confirmLabel, onConfirm, validate }) {
   nameModalTitle.textContent = title;
   nameModalInput.placeholder = placeholder || "";
   nameModalInput.value = initialValue || "";
   nameModalConfirm.textContent = confirmLabel || "Сохранить";
+  _nameModalValidate = validate;
   _nameModalOnConfirm = onConfirm;
   openModal(nameModalBackdrop);
   setTimeout(() => nameModalInput.focus(), 300);
@@ -10909,7 +10958,7 @@ function openNameModal({ title, placeholder, initialValue, confirmLabel, onConfi
 $("name-modal-cancel").addEventListener("click", () => closeModal(nameModalBackdrop));
 nameModalConfirm.addEventListener("click", () => {
   const value = nameModalInput.value.trim();
-  if (!value) { nameModalInput.focus(); return; }
+  if (!value || (_nameModalValidate && !_nameModalValidate(value))) { nameModalInput.focus(); return; }
   closeModal(nameModalBackdrop);
   if (_nameModalOnConfirm) _nameModalOnConfirm(value);
 });
