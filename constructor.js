@@ -401,9 +401,9 @@
   /* ── Экспорт готового плана в шаблоны приложения ─────────────────────────── */
   function repsToNum(reps) { const m = String(reps || "").match(/\d+/); return m ? +m[0] : 10; }
   function templateDays(list, id) {
-    const selected = list.find(t => t.id === id && !t.archived);
+    const selected = list.find(t => t.id === id);
     if (!selected) return [];
-    return list.filter(t => !t.archived && (selected.group ? t.group === selected.group : t.id === id))
+    return list.filter(t => !!t.archived === !!selected.archived && (selected.group ? t.group === selected.group : t.id === id))
       .sort((a,b) => (a.planDay ?? Infinity) - (b.planDay ?? Infinity) || a.createdAt - b.createdAt || a.id.localeCompare(b.id));
   }
 
