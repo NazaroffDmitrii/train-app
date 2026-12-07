@@ -3228,7 +3228,7 @@ $("profile-chip").addEventListener("click", () => {
   goToScreen("profile");
 });
 
-const HISTORY_SVG_DEL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>`;
+const HISTORY_SVG_DEL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>`;
 
 function pluralSets(n) {
   const mod10 = n % 10, mod100 = n % 100;
@@ -6449,10 +6449,10 @@ const SVG_REF_EDIT  = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 // Модульные копии — нужны и рендеру списка, и строителю строки-варианта при
 // «живом» раскрытии группы во время перетаскивания (см. memberRowHtml).
 const SVG_CHEVRON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>`;
-const SVG_DEL_EX = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>`;
+const SVG_DEL_EX = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>`;
 // Строка-вариант внутри раскрытой группы (единый шаблон: рендер списка +
 // «живое» раскрытие при перетаскивании).
-const SVG_REF_TRASH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>`;
+const SVG_REF_TRASH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>`;
 const SVG_REF_HIDE  = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
 const SVG_REF_SHOW  = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>`;
 
@@ -8500,7 +8500,7 @@ function openReferenceSheet(initialTab, focusName) {
     if (el && !el.closest(".bottom-sheet")) close();
   });
 
-  const SVG_DEL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>`;
+  const SVG_DEL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>`;
   const SVG_PLUS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
 
   function getListEl() { return backdrop.querySelector(".cat-sheet-list"); }
@@ -10149,10 +10149,13 @@ const tplGroupExpansionKey = group => JSON.stringify([DATA.getCurrentUser(), _tp
 // Иконки карточек шаблона
 const TPL_PLUS_SVG  = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
 const TPL_X_SVG     = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
-const TPL_TRASH_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>`;
-const TPL_CHEVRON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`;
-const TPL_EDIT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="m16.5 3.5 4 4L8 20l-5 1 1-5Z"/></svg>`;
-const TPL_ARCHIVE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v13H4Z"/><path d="M3 3h18v4H3ZM9 11h6"/></svg>`;
+const TPL_TRASH_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>`;
+// The rounded silhouette is centered at (12, 12); all four directions share it.
+const TPL_CHEVRON_SVG = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+  <path d="M5.5 7.5q.5 0 1 .5l5.5 5.1L17.5 8q.5-.5 1-.5 1 0 1 1 0 .5-.5 1l-5.8 6.3q-.6.7-1.2.7t-1.2-.7L5 9.5q-.5-.5-.5-1 0-1 1-1Z"/>
+</svg>`;
+const TPL_EDIT_SVG = `<svg viewBox="0 0.25 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="m16.5 3.5 4 4L8 20l-5 1 1-5Z"/></svg>`;
+const TPL_ARCHIVE_SVG = `<svg viewBox="0 -0.5 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v13H4Z"/><path d="M3 3h18v4H3ZM9 11h6"/></svg>`;
 
 function pluralExercises(n) {
   const mod10 = n % 10, mod100 = n % 100;
@@ -10256,7 +10259,7 @@ function tplCardHtml(t, history, lib) {
         </div>`
       : `<div class="tpl-card-rows">${n ? t.exercises.map((ex, i) => `<div class="tpl-card-row"><span>${i + 1}</span><span>${escHtml(templateExName(ex, lib))}</span></div>`).join("") : `<div class="tpl-card-row"><span>—</span><span>Пока нет упражнений</span></div>`}</div>`;
   const archiveButton = t.archived
-    ? `<button class="tpl-card-icon" type="button" data-tpl-restore aria-label="Вернуть из архива" title="Вернуть из архива"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8h16v-8M12 15V3m-5 5 5-5 5 5"/></svg></button>`
+    ? `<button class="tpl-card-icon" type="button" data-tpl-restore aria-label="Вернуть из архива" title="Вернуть из архива"><svg viewBox="0 -0.5 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8h16v-8M12 15V3m-5 5 5-5 5 5"/></svg></button>`
     : `<button class="tpl-card-icon" type="button" data-tpl-action="archive" aria-label="В архив" title="В архив">${TPL_ARCHIVE_SVG}</button>`;
   const actions = `<button class="tpl-card-icon" type="button" data-tpl-action="delete" aria-label="Удалить" title="Удалить">${TPL_TRASH_SVG}</button>
     <button class="tpl-card-start" type="button" data-tpl-start${!isRun && !n ? " disabled" : ""}>Начать тренировку</button>
@@ -10375,11 +10378,10 @@ function templateDayOrder(a,b) {
 }
 
 function templateGroupTools() {
-  const arrow = path => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
   return `<div class="tpl-group-tools" inert>
-    <button class="tpl-card-icon" type="button" data-tpl-shift="-1" aria-label="Переместить шаблон левее">${arrow("M15 6l-6 6 6 6")}</button>
+    <button class="tpl-card-icon" type="button" data-tpl-shift="-1" aria-label="Переместить шаблон левее">${TPL_CHEVRON_SVG}</button>
     <button class="tpl-card-start" type="button" data-tpl-rename>Изменить название группы</button>
-    <button class="tpl-card-icon" type="button" data-tpl-shift="1" aria-label="Переместить шаблон правее">${arrow("M9 6l6 6-6 6")}</button>
+    <button class="tpl-card-icon" type="button" data-tpl-shift="1" aria-label="Переместить шаблон правее">${TPL_CHEVRON_SVG}</button>
   </div>`;
 }
 
@@ -10742,6 +10744,7 @@ function beginTemplateDrag(source, isGroup, x, y) {
     source.classList.add("tpl-lifted");
   }
   source.classList.add("tpl-drag-source");
+  if (inCarousel) section.classList.add("tpl-drag-origin");
   list.classList.add("tpl-moving");
   const uid = DATA.getCurrentUser();
   const memberGroup = source.dataset.cardGroup || "";
@@ -10819,6 +10822,7 @@ function beginTemplateDrag(source, isGroup, x, y) {
     cancelAnimationFrame(frame);
     ghost.remove(); slot.remove();
     source.classList.remove("tpl-lifted","tpl-drag-source");
+    if (inCarousel) section.classList.remove("tpl-drag-origin");
     source.style.removeProperty("width");
     list.classList.remove("tpl-moving");
     marker?.classList.remove("tpl-drop-target");
