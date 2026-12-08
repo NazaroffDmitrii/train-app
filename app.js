@@ -10150,10 +10150,6 @@ const tplGroupExpansionKey = group => JSON.stringify([DATA.getCurrentUser(), _tp
 const TPL_PLUS_SVG  = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
 const TPL_X_SVG     = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
 const TPL_TRASH_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>`;
-// The rounded silhouette is centered at (12, 12); all four directions share it.
-const TPL_CHEVRON_SVG = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
-  <path d="M5.5 7.5q.5 0 1 .5l5.5 5.1L17.5 8q.5-.5 1-.5 1 0 1 1 0 .5-.5 1l-5.8 6.3q-.6.7-1.2.7t-1.2-.7L5 9.5q-.5-.5-.5-1 0-1 1-1Z"/>
-</svg>`;
 const TPL_EDIT_SVG = `<svg viewBox="0 0.25 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="m16.5 3.5 4 4L8 20l-5 1 1-5Z"/></svg>`;
 const TPL_ARCHIVE_SVG = `<svg viewBox="0 -0.5 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v13H4Z"/><path d="M3 3h18v4H3ZM9 11h6"/></svg>`;
 
@@ -10262,8 +10258,8 @@ function tplCardHtml(t, history, lib) {
     ? `<button class="tpl-card-icon" type="button" data-tpl-restore aria-label="Вернуть из архива" title="Вернуть из архива"><svg viewBox="0 -0.5 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8h16v-8M12 15V3m-5 5 5-5 5 5"/></svg></button>`
     : `<button class="tpl-card-icon" type="button" data-tpl-action="archive" aria-label="В архив" title="В архив">${TPL_ARCHIVE_SVG}</button>`;
   const actions = `<button class="tpl-card-icon" type="button" data-tpl-action="delete" aria-label="Удалить" title="Удалить">${TPL_TRASH_SVG}</button>
-    <button class="tpl-card-start" type="button" data-tpl-start${!isRun && !n ? " disabled" : ""}>Начать тренировку</button>
     ${archiveButton}
+    <button class="tpl-card-start" type="button" data-tpl-start${!isRun && !n ? " disabled" : ""}>Начать тренировку</button>
     <button class="tpl-card-icon" type="button" data-tpl-edit aria-label="Редактировать" title="Редактировать">${TPL_EDIT_SVG}</button>`;
   const grouped = _tplView === "groups" && t.group;
   const open = grouped ? _tplExpandedGroups.has(tplGroupExpansionKey(t.group)) : _tplExpandedCards.has(t.id);
@@ -10277,7 +10273,7 @@ function tplCardHtml(t, history, lib) {
             <div class="tpl-card-title">${escHtml(t.name)}</div><div class="tpl-card-meta">${escHtml(meta)}</div>
             ${tags.length ? `<div class="tpl-card-tags">${tags.map(tag => `<span class="tpl-tag">${escHtml(tag)}</span>`).join("")}</div>` : ""}
           </div>
-          <button class="tpl-card-chevron" type="button" aria-expanded="${open}" aria-label="${open ? "Свернуть" : "Раскрыть"}">${TPL_CHEVRON_SVG}</button>
+          <button class="tpl-card-chevron" type="button" aria-expanded="${open}" aria-label="${open ? "Свернуть" : "Раскрыть"}">${SVG_CHEVRON}</button>
         </div>
         ${body}
         ${grouped ? templateGroupTools() : ""}
@@ -10330,10 +10326,7 @@ function restoreTemplateCarousels() {
     const index = Math.max(0, cards.findIndex(card => card.dataset.id === rememberedId));
     const renderDots = setupCompactCarouselDots(section.querySelector('.tpl-group-dots'), cards.length,
       section.querySelector('.tpl-group-title').textContent, index);
-    cards.forEach((card, i) => {
-      card.querySelector('[data-tpl-shift="-1"]').disabled = i === 0;
-      card.querySelector('[data-tpl-shift="1"]').disabled = i === cards.length - 1;
-    });
+    updateTemplateShiftButtons(cards);
     setupTemplateCarousel(carousel, {
       initialIndex: index,
       naturalHeight: true,
@@ -10379,10 +10372,17 @@ function templateDayOrder(a,b) {
 
 function templateGroupTools() {
   return `<div class="tpl-group-tools" inert>
-    <button class="tpl-card-icon" type="button" data-tpl-shift="-1" aria-label="Переместить шаблон левее">${TPL_CHEVRON_SVG}</button>
+    <button class="tpl-card-icon" type="button" data-tpl-shift="-1" aria-label="Переместить шаблон левее">${SVG_CHEVRON}</button>
     <button class="tpl-card-start" type="button" data-tpl-rename>Изменить название группы</button>
-    <button class="tpl-card-icon" type="button" data-tpl-shift="1" aria-label="Переместить шаблон правее">${TPL_CHEVRON_SVG}</button>
+    <button class="tpl-card-icon" type="button" data-tpl-shift="1" aria-label="Переместить шаблон правее">${SVG_CHEVRON}</button>
   </div>`;
+}
+
+function updateTemplateShiftButtons(cards) {
+  cards.forEach((card, i) => {
+    card.querySelector('[data-tpl-shift="-1"]').disabled = i === 0;
+    card.querySelector('[data-tpl-shift="1"]').disabled = i === cards.length - 1;
+  });
 }
 
 function renderTemplatesList(focusTemplate) {
@@ -10710,6 +10710,23 @@ function reorderTemplateRows(source, target, isGroup, position) {
     DATA.saveTemplates(uid,all);
     changed.forEach(t => SyncQueue.push("template:update",{templateId:t.id}));
   }
+  const carousel = source.parentElement;
+  if (carousel.classList.contains("tpl-carousel")) {
+    const direction = Math.sign(to - from);
+    if (direction > 0) source.before(target); else source.after(target);
+    updateTemplateShiftButtons([...carousel.children]);
+    carousel.scrollLeft = templateCarouselTargets(carousel)[to];
+    carousel._templateCarouselController.snap("auto");
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const card = source.querySelector(".tpl-card");
+      card.animate([
+        {transform:"none"},
+        {transform:`translateX(${direction * 12}%) scale(.96)`, offset:.42},
+        {transform:"none"}
+      ], {duration:340, easing:"cubic-bezier(.22,.7,.25,1)"});
+    }
+    return;
+  }
   renderTemplatesList();
 }
 
@@ -10718,6 +10735,7 @@ function beginTemplateDrag(source, isGroup, x, y) {
   const list = $("templates-list");
   const section = source.closest(".tpl-group");
   const inCarousel = source.parentElement.classList.contains("tpl-carousel");
+  list.classList.add("tpl-moving");
   const bounds = source.getBoundingClientRect();
   const grabX = x - bounds.left, grabY = y - bounds.top;
   const ghost = document.createElement("div");
@@ -10737,15 +10755,16 @@ function beginTemplateDrag(source, isGroup, x, y) {
 
   const slot = document.createElement("div");
   slot.className = "tpl-drag-slot";
-  if (!inCarousel) {
+  if (inCarousel) {
+    ghost.classList.add("tpl-member-ghost");
+    ghost.style.height = bounds.height + "px";
+  } else {
     slot.style.height = bounds.height + "px";
     source.before(slot);
     source.style.width = bounds.width + "px";
     source.classList.add("tpl-lifted");
   }
   source.classList.add("tpl-drag-source");
-  if (inCarousel) section.classList.add("tpl-drag-origin");
-  list.classList.add("tpl-moving");
   const uid = DATA.getCurrentUser();
   const memberGroup = source.dataset.cardGroup || "";
   let marker = null, lastSlot = null, drop = null, frame = 0;
@@ -10765,13 +10784,18 @@ function beginTemplateDrag(source, isGroup, x, y) {
     if (slot.contains(over)) return lastSlot;
     const group = over.closest(".tpl-group");
     const row = over.closest(isGroup ? ".tpl-group" : ".tpl-card-wrap");
+    if (inCarousel && group === section) {
+      const r = source.getBoundingClientRect();
+      return px >= r.left && px <= r.right && py >= r.top && py <= r.bottom
+        ? null : {kind:"group", group:""};
+    }
     if (!isGroup && group !== section) {
       const track = group?.querySelector(".tpl-carousel");
       if (track) return {kind:"group", row:track.children[templateCarouselIndex(track)], group:group.dataset.tplGroup};
       if (row) return {kind:"nest", row, group:""};
       return memberGroup ? {kind:"group", group:""} : null;
     }
-    if ((!isGroup && inCarousel) || !row || row.parentElement !== source.parentElement) return null;
+    if (!row || row.parentElement !== source.parentElement) return null;
     if (row === source || (isGroup && !group.dataset.tplGroup)) return null;
     const r = row.getBoundingClientRect();
     const fraction = (py - r.top) / r.height;
@@ -10822,7 +10846,6 @@ function beginTemplateDrag(source, isGroup, x, y) {
     cancelAnimationFrame(frame);
     ghost.remove(); slot.remove();
     source.classList.remove("tpl-lifted","tpl-drag-source");
-    if (inCarousel) section.classList.remove("tpl-drag-origin");
     source.style.removeProperty("width");
     list.classList.remove("tpl-moving");
     marker?.classList.remove("tpl-drop-target");
