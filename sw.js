@@ -17,7 +17,7 @@
  * каркаса, чтобы activate-обработчик подчистил старые записи.
  */
 
-const CACHE_VERSION = "train-shell-v305";
+const CACHE_VERSION = "train-shell-v306";
 
 // Эти пути — относительно расположения sw.js (корень GitHub Pages).
 // manifest.json намеренно НЕ кэшируем: он не подключён в index.html (см.
@@ -35,6 +35,8 @@ const APP_SHELL = [
   "./workout-core.js",
   "./workout-ui.js",
   "./workout.css",
+  "./warmup.css",
+  "./warmup.js",
   "./workout-history.js",
   "./workout-history.css",
   "./app.js",

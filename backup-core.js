@@ -91,8 +91,21 @@ function validateImportSection(field, value) {
   if (field === "active" || field === "history") {
     for (const workout of field === "active" ? (value ? [value] : []) : value) {
       if (!id(workout.id) || !["run", "strength"].includes(workout.type) || !Number.isFinite(workout.startedAt) || workout.startedAt < 0) fail();
-      for (const key of ["durationSec", "distance", "heartRate", "cadence", "finishedAt"]) {
+      for (const key of ["durationSec", "runDurationSec", "distance", "heartRate", "cadence", "finishedAt"]) {
         if (workout[key] != null && (typeof workout[key] !== "number" || !Number.isFinite(workout[key]) || workout[key] < 0)) fail();
+      }
+      if (workout.warmup != null) {
+        const w = workout.warmup;
+        if (!object(w) || typeof w.name !== "string" || !w.name.trim() || !Array.isArray(w.params)) fail();
+        if (w.startedAt != null) {
+          if (field !== "active" || !number(w.startedAt, 1)) fail();
+        } else if (!Number.isSafeInteger(w.durationSec) || w.durationSec < 1) fail();
+        for (const key of ["extraSec","coveredSec"]) {
+          if (w[key] != null && (!Number.isSafeInteger(w[key]) || w[key] < 0)) fail();
+        }
+        for (const p of w.params) {
+          if (!object(p) || typeof p.label !== "string" || !p.label.trim() || typeof p.unit !== "string" || typeof p.value !== "string") fail();
+        }
       }
       if (workout.fieldDrafts != null) {
         if (!object(workout.fieldDrafts)) fail();

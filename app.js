@@ -1104,6 +1104,14 @@ const DATA = (() => {
     clearCurrentUser() { lsRemove("train_current_user"); },
 
     // Активная тренировка — хранится целиком, переживает навигацию
+    getWarmupNames(userId) {
+      const names=ls(`train_warmups_${_dataAccount || "local"}_${userId}`, []);
+      return Array.isArray(names) ? names.filter(name=>typeof name==="string"&&name.trim()) : [];
+    },
+    rememberWarmupName(userId,name) {
+      const names=this.getWarmupNames(userId);
+      if(!names.includes(name)) lsSet(`train_warmups_${_dataAccount || "local"}_${userId}`, [...names,name]);
+    },
     getActiveWorkout(userId) { const value=ls(`train_active_${userId}`);return !value||!_dataAccount||value._accountOwner===_dataAccount?value:null; },
     saveActiveWorkout(userId, workout) {
       assertDataAccount();
@@ -1420,7 +1428,7 @@ const DATA = (() => {
           runType: workout.runType || "easy",
           distance: workout.distance || null,
           duration: workout.duration || null,
-          durationSec: workout.durationSec || null,
+          durationSec: workout.runDurationSec || workout.durationSec || null,
           pace: workout.pace || null,
           cadence: workout.cadence || null,
           heartRate: workout.heartRate || null,
@@ -1708,12 +1716,11 @@ const startBtn      = $("start-btn");
     }
 
     // Активная тренировка — таймер
-    const startTs = activeWorkout.startTimestamp || activeWorkout.startedAt || Date.now();
     let lastKey = "";
 
     function renderTimer() {
       if (!menuActive()) return; // меню не видно — DOM не трогаем, интервал продолжит тикать
-      const elapsed = Math.floor((Date.now() - startTs) / 1000);
+      const elapsed = WorkoutCore.elapsedSeconds(activeWorkout);
       const h  = Math.floor(elapsed / 3600);
       const m  = Math.floor((elapsed % 3600) / 60);
       const s  = elapsed % 60;
@@ -4232,6 +4239,7 @@ function initWorkoutScreen({ resume = false } = {}) {
 
   $("workout-name-input").value = _workout.name || "Силовая тренировка";
   WorkoutUI.initialize(_workout, !!_editingHistory);
+  Warmup.mount($("workout-warmup"), _workout, {editing:!!_editingHistory, save:saveWorkoutState});
   restoreRestTimer();
   applyWorkoutEditorChrome(); // подпись кнопок/секундомера под режим (живой vs правка)
   if (!_editingHistory) startWorkoutTimer(); // у прошлой тренировки секундомер не идёт
@@ -4307,7 +4315,7 @@ function startWorkoutTimer() {
   function tick() {
     if (!_workout) { stopWorkoutTimer(); return; }
     if (!screenWorkout.classList.contains("active")) return; // экран не виден — пропускаем
-    const txt = formatDuration(Math.floor((Date.now() - _workout.startedAt) / 1000));
+    const txt = formatDuration(WorkoutCore.elapsedSeconds(_workout));
     if (txt !== last) { timerEl.textContent = txt; last = txt; }
   }
   tick();
@@ -4521,7 +4529,7 @@ function doFinishWorkout() {
   if (typeof Bridge === 'undefined') { showToast('Приложение ещё загружается. Повторите завершение через несколько секунд.'); return; }
   const userId = DATA.getCurrentUser();
   _workout.name = $("workout-name-input").value || "Силовая тренировка";
-  _workout.durationSec = Math.floor((Date.now() - _workout.startedAt) / 1000);
+  _workout.durationSec = WorkoutCore.elapsedSeconds(_workout);
   _workout.finishedAt = Date.now();
   carryRemoteBinId(_workout, userId);
 
@@ -4564,13 +4572,14 @@ function openFinishConfirmModal(exCount, doneSets) {
   if (document.getElementById("finish-confirm-cancel")) return;
   const volume = (_workout.exercises || []).reduce((v, ex) =>
     v + ex.sets.filter(s => s.done).reduce((sv, s) => sv + setVolume(s), 0), 0);
-  const durationSec = Math.floor((Date.now() - _workout.startedAt) / 1000);
+  const durationSec = WorkoutCore.elapsedSeconds(_workout);
 
   const backdrop = document.createElement("div");
   backdrop.className = "modal-backdrop open";
   backdrop.innerHTML = `
     <div class="modal modal-form">
       <h2 class="modal-title">Завершить тренировку?</h2>
+      ${Warmup.historyHtml(_workout.warmup)}
       <div class="finish-summary">
         <div class="finish-summary-row"><span>Упражнений</span><b>${exCount}</b></div>
         <div class="finish-summary-row"><span>Подходов</span><b>${doneSets}</b></div>
@@ -5132,7 +5141,7 @@ function observeSupersetLayout() {
   if (!scroll) return;
   if (!_ssRO) _ssRO = new ResizeObserver(scheduleSpineLayout);
   _ssRO.disconnect();
-  scroll.querySelectorAll(".ex-block").forEach(b => _ssRO.observe(b));
+  scroll.querySelectorAll("#workout-warmup, .ex-block").forEach(b => _ssRO.observe(b));
 }
 
 // Драг-группировка «папкой»: пока тащим блок и глубоко (в центральной зоне соседа)
@@ -5618,7 +5627,8 @@ function getRunBests(userId, runType) {
   let bestPaceSec = Infinity, bestDurSec = Infinity, bestDist = -Infinity, bestCad = -Infinity, bestHR = Infinity;
   history.forEach(w => {
     if (w.pace) { const ps = paceStrToSec(w.pace); if (ps > 0 && ps < bestPaceSec) bestPaceSec = ps; }
-    if (w.durationSec && w.durationSec < bestDurSec) bestDurSec = w.durationSec;
+    const mainSec = w.runDurationSec || w.durationSec;
+    if (mainSec && mainSec < bestDurSec) bestDurSec = mainSec;
     const d = parseFloat(w.distance); if (d > 0 && d > bestDist) bestDist = d;
     if (w.cadence && w.cadence > bestCad) bestCad = w.cadence;
     if (w.heartRate && w.heartRate < bestHR) bestHR = w.heartRate;
@@ -5855,6 +5865,10 @@ function initRunScreen({ resume = false } = {}) {
   }
 
   refreshRunContext();
+  if (_run) Warmup.mount($("run-warmup"), _run, {
+    save:saveRunState,
+    onChange:()=>{ $("run-field-dur").querySelector(".run-field-label").textContent = _run?.warmup ? "Время без разминки" : "Время"; }
+  });
 }
 
 $("run-back-btn").addEventListener("click", () => {
@@ -5921,7 +5935,7 @@ $("run-save-btn").addEventListener("click", () => {
   _run.durationSec = durSec;
 
   // Как и в силовой: не очищаем активную, пока запись в историю не подтверждена.
-  if (!DATA.saveWorkout(userId, _run)) {
+  if (!DATA.saveWorkout(userId, WorkoutCore.finalize(_run))) {
     showToast("Не удалось сохранить — освободи место (удали старые тренировки) и попробуй снова");
     return;
   }
@@ -9747,7 +9761,7 @@ function openDetailScreen(workout, returnScreen = "menu", scrollToExerciseId = n
   const isRun = workout.type === "run";
   $("screen-detail").classList.toggle("history-strength", !isRun);
   $("screen-detail").querySelectorAll(".wd-record-dialog").forEach(dialog => { dialog.close(); dialog.remove(); });
-  $("detail-duration").textContent = !isRun && workout.durationSec ? formatDuration(workout.durationSec) : "—";
+  $("detail-duration").textContent = (!isRun || workout.warmup) && workout.durationSec ? formatDuration(workout.durationSec) : "—";
 
   // Цвет шапки совпадает с цветом карточки в истории (фиолетовый / зелёный).
   const headerEl = $("detail-screen-icon").closest(".detail-screen-header");
@@ -9766,6 +9780,7 @@ function openDetailScreen(workout, returnScreen = "menu", scrollToExerciseId = n
 
   if (isRun) {
     const stats = [
+      workout.runDurationSec ? { num:formatDuration(workout.runDurationSec), label:"Без разминки" } : null,
       workout.distance  ? { num: `${workout.distance} км`,  label: "Дистанция" } : null,
       workout.pace      ? { num: `${workout.pace} мин/км`,  label: "Темп"       } : null,
       workout.heartRate ? { num: `${workout.heartRate}`,     label: "Пульс ср."  } : null,
@@ -9779,6 +9794,7 @@ function openDetailScreen(workout, returnScreen = "menu", scrollToExerciseId = n
           <div class="detail-stat-label">${s.label}</div>
         </div>`).join("")}
       </div>
+      ${Warmup.historyHtml(workout.warmup)}
       <button class="wd-add-btn" id="save-as-template-btn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         Добавить в шаблоны
@@ -9794,6 +9810,7 @@ function openDetailScreen(workout, returnScreen = "menu", scrollToExerciseId = n
       adjacent: (id, direction) => DATA.adjacentWorkoutForExercise(userId, id, workout.startedAt, direction),
     });
     body.innerHTML = WorkoutHistoryUI.render(historyData, fmtDate);
+    body.querySelector(".wd-statgrid")?.insertAdjacentHTML("afterend",Warmup.historyHtml(workout.warmup));
     WorkoutHistoryUI.wireRecords(body, historyData);
 
     $("save-as-template-btn").addEventListener("click", () => openSaveAsTemplateModal(workout));
@@ -9900,6 +9917,7 @@ function openDetailEditMode(workout) {
     <div style="display:flex;flex-direction:column;gap:12px;padding-bottom:24px">
       <label style="font-size:12px;font-weight:700;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:.08em">Название</label>
       <input class="ex-form-input" id="de-name" value="${escHtml(draft.name || "")}" placeholder="Название">
+      <div id="de-warmup" class="wu-root"></div>
       <label style="font-size:12px;font-weight:700;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:.08em">Дистанция (км)</label>
       <input class="ex-form-input" id="de-dist" type="number" step="0.01" value="${draft.distance || ""}">
       <label style="font-size:12px;font-weight:700;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:.08em">Темп (мин/км)</label>
@@ -9913,6 +9931,7 @@ function openDetailEditMode(workout) {
         <button class="btn-chip primary" id="de-save" style="flex:1">Сохранить</button>
       </div>
     </div>`;
+  Warmup.mount($("de-warmup"),draft,{editing:true});
   $("de-save").addEventListener("click", () => {
     draft.name      = $("de-name").value.trim() || draft.name;
     draft.distance  = parseFloat($("de-dist").value) || null;
@@ -10180,7 +10199,7 @@ function templateUsage(tpl, history) {
   const withDur = runs.filter(w => w.durationSec);
   let avgMin = 0;
   if (withDur.length) {
-    avgMin = Math.round(withDur.reduce((s, w) => s + w.durationSec, 0) / withDur.length / 60);
+    avgMin = Math.round(withDur.reduce((s, w) => s + (w.runDurationSec || w.durationSec), 0) / withDur.length / 60);
   } else if (tpl.type === "run" && tpl.durationSec) {
     avgMin = Math.round(tpl.durationSec / 60);
   } else if (tpl.type === "run" && tpl.duration) {

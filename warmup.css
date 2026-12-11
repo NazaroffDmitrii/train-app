@@ -1,0 +1,190 @@
+/* Shared inline card for active workouts, history and the finish dialog. */
+.wu-root {
+  --ink:#f6f4ff;--link:#b9aeff;--hot:#93d5ce;--hotline:#31434b;
+  --field:#223039;--hair:#31404b;--greenwash:#294747;--dim:#a5b5c1;--ghost:#89a3ad;
+  color:var(--ink);font-size:14px;line-height:1.35;font-variant-numeric:tabular-nums;
+  container-type:inline-size;flex:none;min-width:0
+}
+.wu-root:empty {display:none}
+#workout-warmup:not(:empty),.wu-history {margin-bottom:14px}
+.wu-return {display:block;margin:6px auto;padding:10px;font:inherit;font-size:13px;color:#93d5ce;background:none;border:0;cursor:pointer}
+.wu-return[hidden] {display:none}
+.wu-root .warm {border:1px solid var(--hotline);border-radius:18px;overflow:hidden;background:linear-gradient(112deg,#15272b,#1a1929)}
+.wu-root * {box-sizing:border-box}
+.wu-root [hidden] {display:none!important}
+.wu-root button,.wu-root input {font:inherit;color:inherit;border:0;background:none;margin:0;padding:0;min-width:0}
+.wu-root button {display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;cursor:pointer}
+.wu-root button:active {opacity:.72}
+.wu-root button:focus-visible,.wu-root input:focus-visible {outline:2px solid var(--link);outline-offset:1px}
+.wu-root svg {width:19px;height:19px;display:block;flex:none;stroke-width:1.8}
+.wu-root .row {display:flex;align-items:center;gap:10px}
+.wu-root .grow {flex:1;min-width:0;overflow-wrap:anywhere;text-align:left}
+.wu-root strong {font-weight:500}
+.wu-root small {display:block;color:var(--dim);font-size:12px;margin-top:3px;font-weight:400}
+.wu-root .endicon {color:var(--dim);display:grid;place-items:center;width:24px;height:24px}
+.wu-root .warm .elapsed {white-space:nowrap;font-size:15px;color:var(--hot);font-weight:500}
+.wu-root .green {display:grid;place-items:center;color:var(--hot)}
+.wu-root .warm-head strong,.wu-root .prompt>strong {font-weight:500;letter-spacing:-.2px;font-size:16px}
+.wu-root .prompt,.wu-root .warm-head {display:flex;align-items:center;gap:1px;min-height:56px;padding:6px 6px 6px 14px}
+.wu-root .orb {display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;position:relative;color:var(--dim);isolation:isolate}
+.wu-root .orb::before {content:"";position:absolute;inset:6px;border-radius:50%;background:color-mix(in srgb,var(--dim) 10%,transparent);z-index:-1}
+:is(.wu-root,#workout-warmup) .orb svg {width:16px;height:16px;stroke-width:2}
+:is(.wu-root,#workout-warmup) .orb.primary svg {stroke-width:2.2}
+.wu-root .prompt .green {width:33px;flex:none}
+:is(.wu-root,#workout-warmup) .prompt .green svg {width:16px;height:16px}
+.wu-root .warm .summary {min-width:0;padding-right:6px;gap:0;justify-content:flex-start;min-height:42px;flex:1;text-align:left}
+.wu-root .summary small {font-size:11.5px;margin:2px 0 0;line-height:1.35}
+.wu-root .summary strong {display:block;letter-spacing:-.2px;font-size:15px}
+.wu-root .summary .elapsed {font-size:13px;margin-left:6px}
+.wu-root .warm-body {padding:0 13px 7px}
+.wu-root .warm-head .orb:before {background:none}
+:is(.wu-root,#workout-warmup) .warm-head .orb svg {width:18px;height:18px}
+.wu-root .types {border-radius:9px;background:var(--field);border:1px solid var(--hair);overflow:hidden}
+.wu-root .choice {width:100%;justify-content:flex-start;padding:0 9px 0 12px;gap:8px;text-align:left;min-height:40px;font-size:13px;font-weight:500}
+:is(.wu-root,#workout-warmup) .choice .endicon svg {width:16px;height:16px}
+.wu-root .pairs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.wu-root .field {display:flex;flex-direction:column;justify-content:center;text-align:left;font-size:11px;line-height:1.3;color:var(--dim);min-width:0;overflow-wrap:anywhere;padding:6px 10px 5px;border-radius:9px;border:1px solid var(--hair);background:var(--field)}
+.wu-root .input-wrap {display:flex;align-items:center;gap:4px;font-size:12px;min-height:23px}
+.wu-root .input-wrap input {flex:1;width:100%;padding:1px 0;color:var(--ink);font-size:16px}
+.wu-root .field:focus-within {border-color:var(--hot)}
+.wu-root .input-wrap input:focus {outline:none}
+.wu-root .input-wrap input::placeholder {color:var(--dim);opacity:.8;font-size:13px}
+.wu-root .warm-head .new-param {
+  flex:none;min-height:42px;gap:5px;color:var(--hot);font-size:12px;padding:0 2px 0 6px;
+}
+.wu-root .new-param .plus-disc {width:22px;height:22px;border-radius:50%;background:var(--greenwash);display:grid;place-items:center}
+:is(.wu-root,#workout-warmup) .new-param svg {width:14px;height:14px;stroke-width:2}
+.wu-root .warm-head .timer {margin-right:8px}
+.wu-root .load-grid {align-items:end}
+.wu-root .load-grid:empty {display:none}
+.wu-root .load {min-width:0;display:grid;align-items:center}
+.wu-root .load:only-child {grid-column:1/-1}
+.wu-root .load label {
+  display:block;text-align:center;font-size:12px;font-weight:400;
+  line-height:1.3;color:var(--dim);overflow-wrap:anywhere
+}
+.wu-root .number-wrap {min-width:0;position:relative}
+.wu-root .load input {
+  width:100%;padding:0 28px;
+  text-align:center;font-weight:500;appearance:none
+}
+.wu-root .load input::placeholder {color:var(--ghost);opacity:1;font-weight:400}
+.wu-root .load input:focus {outline:0;border-color:var(--hot)}
+.wu-root .load .delete-param {
+  position:absolute;right:0;top:50%;transform:translateY(-50%);width:32px;
+  min-height:40px;border-radius:8px;color:var(--dim)
+}
+
+@container (max-width:340px) {
+  .wu-root .warm-head:has(.timer) .add-name {display:none}
+  .wu-root .warm-head:has(.timer) .new-param {width:37px}
+
+}
+.wu-root .field,.wu-root .field input {text-align:center}
+.wu-root .field .input-wrap {justify-content:center}
+.wu-root .time-control {align-items:start}
+.wu-root .time-part {min-width:0}
+.wu-root .time-toggle {
+  width:100%;display:grid;grid-template-columns:minmax(0,1fr);
+  min-height:0;padding:0;border-radius:9px
+}
+.wu-root .time-name {
+  font-size:12px;line-height:1.3;font-weight:400;color:var(--dim);
+  display:block;text-align:center
+}
+.wu-root .time-value {
+  display:grid;place-items:center;width:100%;
+  color:var(--hot);line-height:1;font-weight:500
+}
+.wu-root .time-control.open .time-value {display:none}
+.wu-root .dial {
+  display:grid;grid-template-rows:28px 36px 28px;min-width:0;padding:7px 4px 1px;
+  border:1px solid color-mix(in srgb,var(--hot) 60%,transparent);border-radius:11px;text-align:center;
+  touch-action:none;user-select:none;cursor:ns-resize
+}
+.wu-root .dial:focus-within {border-color:color-mix(in srgb,var(--hot) 50%,var(--hair))}
+.wu-root .dial button {
+  width:100%;min-height:0;color:var(--dim);font-weight:400;font-size:14px;
+  opacity:.76;display:grid;place-items:center;border-radius:8px
+}
+.wu-root .dial button:hover {color:var(--hot);opacity:1}
+.wu-root .dial button:disabled {opacity:0;cursor:default}
+.wu-root .dial input {
+  justify-self:center;align-self:center;width:100%;min-width:0;height:36px;
+  background:var(--greenwash);color:var(--hot);font-weight:500;
+  font-size:22px;text-align:center;line-height:1;border-radius:9px;
+  font-variant-numeric:tabular-nums;padding:0;caret-color:var(--hot);user-select:text
+}
+.wu-root .dial input:focus {outline:1px solid var(--hot);outline-offset:-1px}
+.wu-root .dial .neighbor {display:block;pointer-events:none;font-variant-numeric:tabular-nums}
+.wu-root .time-control+.actions {margin-top:3px}
+.wu-root .warm-body:has(.time-control) {padding-bottom:4px}
+@container (max-width:340px) {
+  .wu-root .load input {padding:0 23px}
+}
+:is(.wu-root,#workout-warmup) .delete-param svg {width:14px;height:14px}
+.wu-root .delete-param:hover {color:var(--ink);background:color-mix(in srgb,var(--hot) 8%,transparent)}
+.wu-root .actions {display:flex;align-items:center;gap:4px;margin-top:7px}
+.wu-root .action {flex:1;gap:7px;font-weight:500;font-size:13px;min-height:43px}
+.wu-root .action .circle {display:grid;place-items:center;height:29px;width:29px;flex:none;border-radius:50%;background:color-mix(in srgb,var(--dim) 11%,transparent);color:var(--dim)}
+:is(.wu-root,#workout-warmup) .action svg {height:14px;width:14px;stroke-width:2}
+.wu-root .action.primary {color:var(--hot)}
+:is(.wu-root,#workout-warmup) .action[data-do="start"] svg {fill:currentColor;transform:translateX(1px);width:13px;height:13px}
+.wu-root .actions:has(>button+button)::before {content:"";height:18px;width:1px;background:var(--hair);order:1}
+.wu-root .actions button+button {order:2}
+.wu-root .library {overflow-y:auto;overscroll-behavior:contain;max-height:224px;scrollbar-width:thin}
+.wu-root .library button,.wu-root .custom-type {width:100%;min-height:37px;font-size:13px;justify-content:flex-start;text-align:left;padding:5px 12px;gap:10px}
+.wu-root .library button[aria-pressed=true] {color:var(--hot);background:color-mix(in srgb,var(--greenwash) 55%,transparent)}
+.wu-root .marker {display:grid;place-items:center;flex:none;width:13px;height:13px;border-radius:50%;border:1px solid color-mix(in srgb,var(--dim) 55%,transparent)}
+.wu-root [aria-pressed=true] .marker {border-color:var(--hot)}
+.wu-root [aria-pressed=true] .marker::before {content:"";width:7px;height:7px;border-radius:50%;background:var(--hot)}
+.wu-root .custom-type {border-top:1px solid var(--hair);min-height:41px;color:var(--hot)}
+:is(.wu-root,#workout-warmup) .custom-type svg {width:14px;height:14px}
+.wu-root .search {padding:0 11px;gap:10px;border-bottom:1px solid var(--hair);min-height:39px}
+:is(.wu-root,#workout-warmup) .search svg {width:16px;height:16px}
+.wu-root .error {color:#f3abab;font-size:12px;padding:0 3px 6px}
+.wu-root .timer {color:var(--hot);font-size:14px;font-weight:500}
+.wu-root .empty-search {padding:14px 0;text-align:center;font-size:13px;color:var(--dim)}
+@container (max-width:340px) {
+  .wu-root .prompt,.wu-root .warm-head {padding-left:10px;padding-right:4px}
+  .wu-root .warm-body {padding-left:10px;padding-right:10px}
+  .wu-root .summary small {font-size:11px}
+  .wu-root .prompt strong,.wu-root .warm-head strong {font-size:15px}
+}
+@media (pointer:coarse) {
+  .wu-root .orb {width:44px;min-height:44px;height:44px}
+  .wu-root .orb::before {inset:7px}
+  .wu-root .library button,.wu-root .action,.wu-root .choice {min-height:44px}
+}
+.wu-root .warm .orb.primary::before,.wu-root .action.primary .circle {background:var(--hot)}
+.wu-root .warm .orb.primary,.wu-root .action.primary .circle {color:#163836}
+.wu-root .load input,.wu-root .time-value {font-size:19px;font-variant-numeric:tabular-nums}
+.wu-root .load input::placeholder {font-size:inherit}
+.wu-root .load input:focus-visible {outline:1px solid var(--hot);outline-offset:-1px}
+.wu-root .load-grid,.wu-root .time-control {margin-top:18px;row-gap:16px;column-gap:12px}
+.wu-root .load,.wu-root .time-toggle,.wu-root .time-part {position:relative;gap:0}
+.wu-root .load label,.wu-root .time-name {
+  position:absolute;top:0;left:50%;transform:translate(-50%,-50%);z-index:2;
+  width:max-content;max-width:95%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px;border-radius:6px;
+  font-size:11.5px;line-height:15px;background:var(--caption-bg)
+}
+.wu-root .load,.wu-root .time-part {--caption-bg:#17232a}
+.wu-root .load:nth-child(even),.wu-root .time-part:nth-child(even) {--caption-bg:#1a1c29}
+.wu-root .load input,.wu-root .time-value {
+  height:49px;background:transparent;border:1px solid color-mix(in srgb,var(--dim) 39%,transparent);
+  border-radius:12px;padding-top:4px
+}
+.wu-root .load input:focus,.wu-root .time-value {border-color:color-mix(in srgb,var(--hot) 60%,transparent)}
+.wu-root .load .delete-param {opacity:.8;top:calc(50% + 2px)}
+.wu-root .time-name {color:var(--hot)}
+.wu-root .time-control.open .time-toggle {z-index:2}
+.wu-root .load.wide {grid-column:1/-1}
+.wu-root .new-fields {column-gap:12px;margin-top:7px}
+.wu-root .new-fields input {font-size:16px;padding-inline:8px}
+.wu-root .new-fields input::placeholder {font-size:15px}
+.wu-root .new-fields .load:focus-within label {color:var(--hot)}
+.wu-root .warm-head:has(+ .warm-body .library) strong {line-height:20px}
+.wu-root .warm-body:has(.library) {padding-bottom:18px}
+@container (max-width:340px) {
+  .wu-root .load label {font-size:11px;padding-inline:4px}
+}

@@ -152,9 +152,45 @@
     if (index < 0) return [];
     return exercise.sets.splice(index,set.dropSet ? 1 : children(exercise,set).length+1);
   }
+  function warmupSeconds(warmup, now = Date.now()) {
+    return warmup?.startedAt ? Math.max(0, Math.floor((now - warmup.startedAt) / 1000))
+      : Math.max(0, Number(warmup?.durationSec) || 0);
+  }
+  // A live timer already includes the warm-up. Only count manual minutes
+  // that happened before the active workout clock started.
+  function elapsedSeconds(workout, now = Date.now()) {
+    const start = workout.startTimestamp || workout.startedAt || now;
+    return Math.max(0, Math.floor((now - start) / 1000)) + (workout.warmup?.extraSec || 0);
+  }
+  function setWarmup(workout, next, editing = false, now = Date.now()) {
+    const old = workout.warmup;
+    if (editing) {
+      const main = workout.runDurationSec ?? Math.max(0, (workout.durationSec || 0) - warmupSeconds(old));
+      workout.durationSec = main + warmupSeconds(next);
+      if (workout.type === 'run' && next) workout.runDurationSec = main;
+      else delete workout.runDurationSec;
+    } else if (next && !next.startedAt && workout.type !== 'run') {
+      next.coveredSec = old?.coveredSec ?? Math.max(0, Math.floor((now - workout.startedAt) / 1000));
+      next.extraSec = Math.max(0, next.durationSec - next.coveredSec);
+    }
+    if (next) workout.warmup = next;
+    else delete workout.warmup;
+    delete workout._warmupSkipped;
+  }
   function finalize(workout) {
     const result = clone(workout);
     delete result._restTimer; delete result._workoutView;
+    delete result._warmupSkipped;
+    if (result.warmup) {
+      const w = result.warmup;
+      w.durationSec = Math.max(1, warmupSeconds(w, result.finishedAt || Date.now()));
+      delete w.startedAt; delete w.extraSec; delete w.coveredSec;
+      if (result.type === 'run') {
+        // The entered time and pace describe the run itself, even on subsequent edits.
+        result.runDurationSec ??= result.durationSec;
+        result.durationSec = result.runDurationSec + w.durationSec;
+      } else result.durationSec = Math.max(result.durationSec || 0, w.durationSec);
+    }
     (result.exercises || []).forEach(ex => {
       delete ex._noteOpen; delete ex._noteDismissed;
       (ex.sets || []).forEach(set => {
@@ -190,7 +226,7 @@
     }
     return [...counts.values()];
   }
-  const api = {numeric,effort,mode,quantity,performed,volume,formatTime,parseTime,executionKey,setKey,groups,previous,previousNote,record,blank,draft,prepare,seed,chooseMetric,children,commit,uncheck,addDrop,remove,finalize,ghostGroup,movementCounts};
+  const api = {numeric,effort,mode,quantity,performed,volume,formatTime,parseTime,executionKey,setKey,groups,previous,previousNote,record,blank,draft,prepare,seed,chooseMetric,children,commit,uncheck,addDrop,remove,finalize,ghostGroup,movementCounts,warmupSeconds,elapsedSeconds,setWarmup};
   if (typeof module !== 'undefined' && module.exports) module.exports=api;
   if (typeof window !== 'undefined') window.WorkoutCore=api;
 })();
